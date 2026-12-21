@@ -20,11 +20,22 @@ export async function generatePanel(data, compose, report = () => {}, publish = 
   const receipts = []
   report('design', 'Gemini · writing OpenUI Lang')
   for (let i = 0; i < 2; i++) {
-    const result = await compose(
-      instructions +
-        JSON.stringify(data) +
-        (i ? '\nReturn only five valid lines with exactly three entries per array.' : ''),
-    )
+    let result
+    try {
+      result = await compose(
+        instructions +
+          JSON.stringify(data) +
+          (i ? '\nReturn only five valid lines with exactly three entries per array.' : ''),
+      )
+    } catch (error) {
+      // Both transport and validation retries use the same two-call price ceiling.
+      const transient = ['ProviderUnavailable', 'ProviderTimeout', 'ProviderRunFailed', 'TimeoutError']
+      if (!transient.includes(error.name)) throw error
+      console.warn('OpenUI generation', error.name, i + 1)
+      if (i === 0) report('design', 'Studio interrupted · retrying the screen')
+      else report('invalid', 'Screen unavailable')
+      continue
+    }
     receipts.push(result.receipt)
     const o = result.output
     let panel

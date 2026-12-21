@@ -61,6 +61,8 @@ export async function api(path, body) {
     signal: AbortSignal.timeout(35000),
     body: body && JSON.stringify(body),
   })
+  if (response.status >= 500 || response.status === 408)
+    throw Object.assign(Error('Monid unavailable'), { name: 'ProviderUnavailable' })
   if (!response.ok) throw Error('Monid unavailable')
   return response.json()
 }
@@ -87,7 +89,9 @@ async function run(tool, input, request) {
     await sleep(1200)
     r = await request('runs/' + id)
   }
-  throw Error('Unconfirmed run')
+  throw Object.assign(Error('Unconfirmed run'), {
+    name: ['RUNNING', 'READY'].includes(r.status) ? 'ProviderTimeout' : 'ProviderRunFailed',
+  })
 }
 // Accept a fenced or prose-wrapped JSON object, but never execute model output.
 export function decodeShow(raw, sources, { question, report = () => {} } = {}) {

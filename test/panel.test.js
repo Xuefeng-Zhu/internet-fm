@@ -72,3 +72,23 @@ test('Screen-only requests have two slots and count against the shared day limit
   assert.equal(await reserve('guest', 'monid', 'fresh', db, 0), 'ok')
   assert.equal(data.attempts.length, 3)
 })
+test('Temporary provider failures share the validation retry budget and never retry a price error', async () => {
+  let calls = 0
+  const fail = () => {
+    calls++
+    throw Object.assign(Error('No output'), { name: 'ProviderRunFailed' })
+  }
+  const retry = await generatePanel({}, () =>
+    calls ? { output: code, receipt: { cost: 0.00015 } } : fail(),
+  )
+  assert.equal(retry.lang, code)
+  calls = 0
+  assert.equal((await generatePanel({}, fail)).lang, undefined)
+  assert.equal(calls, 2)
+  calls = 0
+  await assert.rejects(generatePanel({}, () => {
+    calls++
+    throw Error('Unexpected Monid quote')
+  }), /quote/)
+  assert.equal(calls, 1)
+})
