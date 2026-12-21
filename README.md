@@ -1,5 +1,7 @@
 # Internet FM
 
+[Play Internet FM](https://internet-fm.vercel.app/) · No login or API key needed.
+
 A radio that asks you to tune the answer. Turn the dial to hear a story, then use the same dial to match a color, measure a whale song or change the tide. Your first correct answer unlocks a hidden frequency. Collect the broadcasts as tapes.
 
 ## Listen on Vercel
