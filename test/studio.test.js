@@ -92,3 +92,23 @@ test('A streamed edition has real stage reports. Replays skip quota and all prov
   assert.equal(replay.at(-1).show.cached, true)
   assert.equal(claims, 1)
 })
+
+import { decodeShow } from '../server/live.js'
+test('Model commentary can wrap a valid station. Broken JSON uses a real source only for listening games.', () => {
+  const sources = [
+    { excerpt: 'The expedition counted 76 deep sea corals near an underwater volcanic ridge.' },
+  ]
+  const good = {
+    title: 'Dive',
+    script: sources[0].excerpt,
+    source: 0,
+    game: { type: 'Choice', question: 'How many?', choices: ['76', '36', '66'], answer: 0 },
+  }
+  assert.deepEqual(decodeShow('Here is the show.\n' + JSON.stringify(good) + '\nEnjoy.', sources), good)
+  const excerpt = decodeShow('{invalid', sources)
+  assert.equal(excerpt.excerptEdition, true)
+  assert.equal(excerpt.game.choices[excerpt.game.answer], '76')
+  assert.ok(excerpt.script.includes(sources[0].excerpt))
+  assert.throws(() => decodeShow('broken', sources, { question: 'Which corals?' }))
+  assert.throws(() => decodeShow('broken', []))
+})

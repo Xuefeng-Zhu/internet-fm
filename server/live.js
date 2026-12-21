@@ -87,6 +87,52 @@ async function run(tool, input, request) {
   }
   throw Error('Unconfirmed run')
 }
+// Accept a fenced or prose-wrapped JSON object, but never execute model output.
+export function decodeShow(raw, sources, { question, report = () => {} } = {}) {
+  let candidate = raw
+  if (typeof raw === 'string' && raw.length <= 9000) {
+    const start = raw.indexOf('{'),
+      end = raw.lastIndexOf('}')
+    if (start >= 0 && end > start) {
+      try {
+        candidate = JSON.parse(raw.slice(start, end + 1))
+      } catch {}
+    }
+  }
+  const parsed = design.safeParse(candidate)
+  if (parsed.success && sources[parsed.data.source]) return parsed.data
+  // A source excerpt can stand on its own as a listening game. It cannot
+  // be passed off as the answer to a listener's specific question.
+  if (!question) {
+    for (const [source, item] of sources.entries()) {
+      const clean = item.excerpt
+        .replace(/https?:\/\/\S+/g, '')
+        .replace(/[<>#*\[\]{}]/g, ' ')
+        .trim()
+      const excerpt = clean.split(/\s+/).slice(0, 24).join(' ').slice(0, 220)
+      if (!excerpt || !/[a-zA-Z]{4}/.test(excerpt)) continue
+      let clip
+      try {
+        clip = fromArticle(excerpt)
+      } catch {
+        continue
+      }
+      report('excerpt', 'Source excerpt · building a listening game')
+      return {
+        source,
+        title: clip.title,
+        script:
+          'From the newswire. ' +
+          clip.script.replace(/[.,;:!?]+$/, '') +
+          '. Turn the dial to test your ear.',
+        game: clip.game,
+        excerptEdition: true,
+      }
+    }
+  }
+  throw Error('Invalid broadcast')
+}
+
 export async function broadcast(topic, request = api, { desk, host, question, report = () => {} } = {}) {
   const now = new Date()
   const query = desk ? channelQuery(desk, now) : topic
@@ -145,13 +191,13 @@ export async function broadcast(topic, request = api, { desk, host, question, re
   report('program', 'OpenUI · validate the challenge', b.receipt.cost)
   const o = b.output
   const raw = o.text ?? o.response ?? o.answer ?? o.result ?? o
-  if (typeof raw !== 'string' || raw.length > 9000) throw Error('Bad output')
-  const d = design.parse(JSON.parse(raw.replace(/^\s*```(json)?/i, '').replace(/```\s*$/, '')))
-  if (!sources[d.source]) throw Error('Bad citation')
+  const d = decodeShow(raw, sources, { question, report })
   return {
     ...d,
     ...sources[d.source],
-    origin: 'Monid · Tavily + Gemini · AI broadcast',
+    origin: d.excerptEdition
+      ? 'Monid · Tavily excerpt · local listening game'
+      : 'Monid · Tavily + Gemini · AI broadcast',
     scene:
       Object.keys(instruments).find((k) => instruments[k] === d.instrument) ||
       desk?.scene ||
