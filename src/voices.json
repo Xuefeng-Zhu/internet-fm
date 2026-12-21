@@ -1,0 +1,37 @@
+{
+  "tokyo": {
+    "provider": "MiniMax via Monid",
+    "model": "speech-2.8-turbo",
+    "voice": "English_CaptivatingStoryteller",
+    "cost": 0.01524,
+    "ms": 18828
+  },
+  "sea": {
+    "provider": "MiniMax via Monid",
+    "model": "speech-2.8-turbo",
+    "voice": "English_Deep-VoicedGentleman",
+    "cost": 0.01434,
+    "ms": 14184
+  },
+  "alps": {
+    "provider": "MiniMax via Monid",
+    "model": "speech-2.8-turbo",
+    "voice": "English_Graceful_Lady",
+    "cost": 0.01524,
+    "ms": 20448
+  },
+  "market": {
+    "provider": "MiniMax via Monid",
+    "model": "speech-2.8-turbo",
+    "voice": "English_Upbeat_Woman",
+    "cost": 0.01548,
+    "ms": 14616
+  },
+  "gate": {
+    "provider": "MiniMax via Monid",
+    "model": "speech-2.8-turbo",
+    "voice": "English_expressive_narrator",
+    "cost": 0.01422,
+    "ms": 17676
+  }
+}
