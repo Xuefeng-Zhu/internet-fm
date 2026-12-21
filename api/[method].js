@@ -1,5 +1,5 @@
 import { adventure, episodeEstimate } from '../server/adventure.js'
-import { panelFor } from '../server/live.js'
+import { monidClient, panelFor } from '../server/live.js'
 import { validatePanel } from '../src/panel.js'
 import { key } from '../server/account.js'
 import { estimates, parseTopic, prepare, record } from '../server/shows.js'
@@ -35,7 +35,14 @@ export function handler({
     const method = url.pathname.slice(5)
     if (req.method === 'GET') {
       if (method === 'status')
-        return res.json({ hosted: true, enabled, estimates, limits, episodeEstimate })
+        return res.json({
+          hosted: true,
+          enabled,
+          personalKey: true,
+          estimates,
+          limits,
+          episodeEstimate,
+        })
       const id = url.searchParams.get('id')
       if (method === 'tape') {
         const data = await readTape(id).catch(() => null)
@@ -51,10 +58,6 @@ export function handler({
         return res.end(file)
       }
     }
-    if (!enabled)
-      return res
-        .status(503)
-        .json({ error: 'New stations are temporarily unavailable. Try a preset.' })
     if (
       req.method !== 'POST' ||
       !req.headers.host ||
@@ -63,6 +66,24 @@ export function handler({
       req.headers['x-radio'] !== 'create'
     )
       return res.status(403).json({ error: 'Create a station on the Internet FM website.' })
+    // Require both the billing choice and the credential. Never silently switch payers.
+    const personal = req.body?.personalKey === true
+    const auth = req.headers.authorization
+    let call
+    if (personal || auth !== undefined) {
+      if (
+        !personal ||
+        !['monid', 'clip', 'wiki'].includes(method) ||
+        typeof auth !== 'string' ||
+        !/^Bearer [!-~]{1,512}$/.test(auth) ||
+        auth.includes(',')
+      )
+        return res.status(400).json({ error: 'Enter a valid Monid API key for this station.' })
+      call = monidClient(auth.slice(7))
+    } else if (!enabled)
+      return res
+        .status(503)
+        .json({ error: 'New stations are temporarily unavailable. Try a preset.' })
     if (method === 'adventure') {
       if (req.headers.accept !== 'application/x-ndjson')
         return res.status(400).json({ error: 'Use the radio.' })
@@ -139,8 +160,10 @@ export function handler({
           return done({ ...saved, cached: true })
         }
       }
-      const decision = await claim(ip, method, hour || topic)
-      if (decision !== 'ok') return res.status(429).json({ error: messages[decision] })
+      if (!personal) {
+        const decision = await claim(ip, method, hour || topic)
+        if (decision !== 'ok') return res.status(429).json({ error: messages[decision] })
+      }
       if (hour && !(await acquire(hour)))
         return res.status(409).json({
           error: 'This hour’s edition is being prepared or missed its slot. Try another channel.',
@@ -166,9 +189,10 @@ export function handler({
         if (!panel.lang) throw Error('No valid screen')
         return done({ lang: panel.lang, receipts: panel.receipts.map(publicReceipt), trace })
       }
-      const local = await setup(method, topic)
+      const local = await setup(method, topic, call)
       stage = 'broadcast'
       const { bytes, station } = await produce(topic, local, undefined, {
+        call,
         desk,
         host,
         question,
@@ -191,7 +215,7 @@ export function handler({
       if (share) {
         stage = 'sleeve'
         report('art', 'MiniMax · printing the sleeve')
-        const art = await illustrate(data.title + ' ' + data.scene).catch(() => null)
+        const art = await illustrate(data.title + ' ' + data.scene, call).catch(() => null)
         report(
           'archive',
           art ? 'Packing the cassette' : 'Using the illustrated station sleeve',
@@ -206,13 +230,16 @@ export function handler({
     } catch (error) {
       console.error('Radio unavailable', stage, error.name)
       const problem = {
-        error: revision
-          ? 'Could not build this screen. The original is unchanged.'
-          : stage === 'prepare' && method === 'wiki'
-            ? 'Could not read this article. Try an exact English Wikipedia title.'
-            : desk
-              ? 'No edition available. Try another frequency.'
-              : 'The studio could not finish this station. Try another topic or play a preset.',
+        error:
+          personal && error.name === 'MonidDeclined'
+            ? 'Monid declined this request. Check your API key, permissions and balance.'
+            : revision
+              ? 'Could not build this screen. The original is unchanged.'
+              : stage === 'prepare' && method === 'wiki'
+                ? 'Could not read this article. Try an exact English Wikipedia title.'
+                : desk
+                  ? 'No edition available. Try another frequency.'
+                  : 'The studio could not finish this station. Try another topic or play a preset.',
       }
       if (res.headersSent) {
         send(problem)

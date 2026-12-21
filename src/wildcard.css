@@ -213,6 +213,21 @@ dialog .publish,
   margin: 14px 0 4px;
   font-size: 14px;
 }
+.personal-key {
+  margin-top: 14px;
+  font-size: 14px;
+}
+.personal-key button {
+  color: #973b14;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.personal-key label {
+  margin-top: 12px;
+}
+.personal-key input {
+  font-size: 16px;
+}
 .publish input {
   width: 18px;
   height: 18px;
@@ -373,6 +388,13 @@ dialog audio {
   .screen .holdKeys button {
     padding: 1.65cqw 1.65cqw;
     font-size: 3cqw;
+  }
+  .screen.listen .levels {
+    bottom: 13.8cqw;
+    height: 4.4cqw;
+    transform-origin: right;
+    transform: scaleX(0.68);
+    pointer-events: none;
   }
   .screen .again button svg {
     display: none;

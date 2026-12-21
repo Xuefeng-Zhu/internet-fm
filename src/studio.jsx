@@ -112,7 +112,11 @@ export function Share({ s }) {
         </>
       ) : (
         <p>
-          {s.archiveError ? 'Archive unavailable.' : s.expires ? 'Link expired.' : 'Private recording.'}{' '}
+          {s.archiveError
+            ? 'Archive unavailable.'
+            : s.expires
+              ? 'Link expired.'
+              : 'Private recording.'}{' '}
           This tape plays in your browser only.
         </p>
       )}
@@ -124,7 +128,8 @@ export function Secrets({ available, select, found }) {
     <details className="secrets">
       <summary>Hidden signals · {found.length} / 6 found</summary>
       <p>
-        Drag the scale until the static clears. Release to catch the signal, or use a shortcut below.
+        Drag the scale until the static clears. Release to catch the signal, or use a shortcut
+        below.
       </p>
       {mysteries.map((s, i) => {
         const enabled = available.includes(s)
@@ -148,7 +153,7 @@ export function Secrets({ available, select, found }) {
     </details>
   )
 }
-export function Live({ config, busy, setBusy, complete, custom }) {
+export function Live({ config, busy, setBusy, complete, custom, joinHN }) {
   const [program, showProgram] = useState('')
   const [channel, setChannel] = useState('')
   const [steps, trace] = useState([]),
@@ -194,18 +199,33 @@ export function Live({ config, busy, setBusy, complete, custom }) {
   return (
     <>
       <p>
-        Choose a channel to air this hour’s edition. The first listener triggers a web search and
-        recording. Everyone else replays it free.
+        {config.hnLive
+          ? 'Tune to 91.3 FM to listen together and vote on the next story. Other channels play hourly editions.'
+          : 'Choose a channel to air this hour’s edition. The first listener triggers a web search and recording. Everyone else replays it free.'}
       </p>
       <div className="desks">
         {desks.map((d) => {
+          if (d.id === 'hacker' && config.hnLive)
+            return (
+              <button key={d.id} className="hn-tune" onClick={joinHN}>
+                <small>
+                  <Radio /> 91.3 · ON AIR
+                </small>
+                <b>Hacker News FM</b>
+                <span>Listen &amp; vote live →</span>
+              </button>
+            )
           const current = custom.find(
             (s) =>
               s.desk === d.id &&
               Math.floor(Date.parse(s.edition) / 3600000) === Math.floor(now / 3600000),
           )
           return (
-            <button key={d.id} disabled={!config.enabled && !current} onClick={() => tune(d, current)}>
+            <button
+              key={d.id}
+              disabled={!config.enabled && !current}
+              onClick={() => tune(d, current)}
+            >
               <small>
                 <Radio /> {d.freq} · {d.host}
               </small>
@@ -229,7 +249,9 @@ export function Live({ config, busy, setBusy, complete, custom }) {
       </div>
       <p className="price">
         {config.enabled === false
-          ? 'Studio offline. '
+          ? config.hnLive
+            ? 'Hacker News FM is free. Hourly generation is offline. '
+            : 'Studio offline. '
           : config.hosted
             ? 'No key needed. A new edition uses one daily request. '
             : config.enabled
@@ -237,7 +259,7 @@ export function Live({ config, busy, setBusy, complete, custom }) {
                 (config.estimates.live + config.estimates.artwork).toFixed(5) +
                 '. '
               : ''}
-        Shared for 14 days. AI summaries can make mistakes. Check Story for sources.
+        Hourly editions are shared for 14 days. Check Story for sources.
       </p>
       {error && (
         <p className="error" role="alert">
@@ -277,7 +299,9 @@ function Reply({ answer, s, resume }) {
             choose={choose}
             open={mode === 'read' ? resume : navigate}
             check={() =>
-              setResult(answer.game.answer === value ? 'Signal received!' : 'Listen again for the clue.')
+              setResult(
+                answer.game.answer === value ? 'Signal received!' : 'Listen again for the clue.',
+              )
             }
             showCode={() => document.querySelector('.trace')?.scrollIntoView()}
           />
@@ -375,8 +399,8 @@ export function Ask({ config, busy, setBusy, s, initial, resume, volume, previou
       ) : (
         <form onSubmit={send}>
           <p>
-            {hostFor(s)} is holding your place in {s.title}. Your question and a short story excerpt go
-            to Monid along with the current program for research and narration.
+            {hostFor(s)} is holding your place in {s.title}. Your question and a short story excerpt
+            go to Monid along with the current program for research and narration.
           </p>
           <label>
             Listener question

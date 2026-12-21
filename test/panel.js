@@ -27,7 +27,14 @@ try {
         .join(''),
     })
   })
+  const openInspector = async () => {
+    await p.locator('.lab-screen').waitFor()
+    assert.equal(await p.locator('.lang-view').count(), 0)
+    assert.equal(await p.locator('.inspect-key').getAttribute('aria-pressed'), 'false')
+    await click('OpenUI source')
+  }
   await p.goto(url + '?tape=pendulum', { waitUntil: 'networkidle' })
+  await openInspector()
   assert.equal(await code(), demo.lang)
   await click('Play')
   await p.locator('.holdKey').waitFor()
@@ -47,6 +54,7 @@ try {
   await click('Undo')
   await p.locator('svg[aria-label^="Bars"]').waitFor()
   await p.reload({ waitUntil: 'networkidle' })
+  await openInspector()
   await p.locator('svg[aria-label^="Bars"]').waitFor()
   await click('Undo')
   assert.equal(await code(), demo.lang)

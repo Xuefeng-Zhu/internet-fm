@@ -1,0 +1,345 @@
+.desks .hn-tune {
+  background: #222d35;
+  color: #fff7da;
+}
+.desks .hn-tune:hover {
+  background: #343c43;
+}
+.desks .hn-tune small {
+  color: #ffab6d;
+}
+.desks .hn-tune span {
+  color: #a4e9d9;
+}
+.screen.rg-screen.hn-screen {
+  display: block;
+  padding: 0.76em 1.18em 0.95em;
+  background:
+    radial-gradient(ellipse at right 18%, #3d3640, transparent 56%),
+    linear-gradient(145deg, #172633, #101b27 68%, #13202c);
+  font-size: 1.5cqw;
+  color: #fff7e3;
+  text-align: left;
+  --mint: #89e7d1;
+  --gold: #ffac6f;
+}
+.hn-screen > div:first-child,
+.hn-board {
+  height: 100%;
+}
+.hn-board {
+  display: grid;
+  grid-template-rows: 1.95em minmax(0, 1fr) 1.72em 5.3em;
+  gap: 0.28em;
+}
+.hn-board > * {
+  min-width: 0;
+}
+.hn-screen svg {
+  width: 1.08em;
+  height: 1.08em;
+  flex-shrink: 0;
+}
+.hn-top,
+.hn-label,
+.hn-stats,
+.hn-stats span,
+.hn-wire,
+.hn-title,
+.hn-result > div,
+.hn-top span,
+.hn-waves {
+  display: flex;
+  align-items: center;
+  gap: 0.52em;
+}
+.hn-top,
+.hn-label,
+.hn-stats,
+.hn-wire,
+.hn-result em {
+  font: 500 0.94em/1.2 var(--mono);
+}
+.hn-top,
+.hn-label,
+.hn-stats {
+  justify-content: space-between;
+}
+.hn-top {
+  color: #fffbec;
+  text-transform: uppercase;
+  letter-spacing: 0.055em;
+  border-bottom: 1px solid #ffffff30;
+  padding-bottom: 0.55em;
+}
+.hn-top b,
+.hn-top span:last-child {
+  color: var(--mint);
+  font-weight: 500;
+}
+.hn-top span:first-child {
+  color: var(--gold);
+}
+.hn-top i {
+  width: 0.7em;
+  height: 0.7em;
+  border-radius: 50%;
+  background: currentColor;
+}
+.hn-top i.hn-glow {
+  background: #ff7049;
+  box-shadow: 0 0 0.75em #ff6e3d;
+}
+.hn-title {
+  justify-content: space-between;
+  gap: 1em;
+  animation: retune 0.32s ease-out;
+}
+.hn-title a {
+  color: inherit;
+  font-size: 1.74em;
+  font-weight: 790;
+  text-decoration: none;
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+  max-width: 82%;
+  text-wrap: balance;
+}
+.hn-title a:hover,
+.hn-wire:hover {
+  color: var(--gold);
+}
+.hn-title a svg {
+  display: inline-block;
+  width: 0.76em;
+  height: 0.76em;
+  color: var(--gold);
+  vertical-align: baseline;
+}
+.hn-screen .hn-join {
+  font-size: 1em;
+  color: #23190c;
+  background: var(--gold);
+  padding: 0.55em 0.7em;
+  flex-shrink: 0;
+}
+.hn-waves {
+  height: 2.6em;
+  gap: 0.13em;
+}
+.hn-waves i {
+  width: 0.17em;
+  border-radius: 2px;
+  background: linear-gradient(var(--gold), #ff733d);
+  animation: hnWave 0.63s ease-in-out infinite alternate;
+}
+@keyframes hnWave {
+  from {
+    transform: scaleY(0.26);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+.hn-stats,
+.hn-wire {
+  color: #d4e5ec;
+  overflow: hidden;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.hn-stats svg {
+  color: var(--mint);
+}
+.hn-stats span:first-child svg {
+  fill: var(--gold);
+  color: var(--gold);
+  width: 0.85em;
+}
+.hn-stats > div {
+  flex: 1;
+  border-radius: 0.3em;
+  height: 0.42em;
+  background: var(--mint);
+  overflow: hidden;
+}
+.hn-stats > div i {
+  height: 100%;
+  display: block;
+  background: var(--gold);
+  border-right: 2px solid #192533;
+}
+.hn-stats strong,
+.hn-wire strong {
+  color: var(--mint);
+  font-weight: 500;
+}
+.hn-wire span {
+  overflow: hidden;
+  display: flex;
+  min-width: 0;
+}
+.hn-wire b {
+  font-weight: 500;
+  flex: none;
+  animation: hnScroll 5.5s ease-in-out both;
+}
+@keyframes hnScroll {
+  0%,
+  18% {
+    transform: translateX(0);
+  }
+  88%,
+  100% {
+    transform: translateX(min(0px, 30em - 100%));
+  }
+}
+.hn-poll,
+.hn-result {
+  display: grid;
+  grid-template-rows: 1.6em minmax(0, 1fr);
+  gap: 0.25em;
+  border-top: 1px solid #ffffff28;
+  padding-top: 0.26em;
+}
+.hn-label {
+  color: #bbccd6;
+  font-size: 0.94em;
+}
+.hn-label strong {
+  color: var(--gold);
+  text-transform: uppercase;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+.hn-choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.55em;
+}
+.hn-screen .hn-choices button,
+.hn-result > div:last-child {
+  background: #f3f8ff0a;
+  border: 1px solid #a5cbe753;
+  border-radius: 0.48em;
+  position: relative;
+  isolation: isolate;
+  padding: 0.2em 0.55em;
+  color: inherit;
+  font-size: 1.04em;
+  gap: 0.5em;
+  justify-content: flex-start;
+  overflow: hidden;
+}
+.hn-choices button i {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: #9cdfff20;
+  transition: width 0.32s;
+}
+.hn-screen .hn-choices button:not(:disabled):hover,
+.hn-choices button[data-focused='true'] {
+  border-color: var(--gold);
+  color: #fff8e7;
+  background: #f99b4622;
+}
+.hn-screen .hn-choices button[aria-pressed='true'],
+.hn-result > div:last-child {
+  color: #ecfff9;
+  background: #174340;
+  border-color: var(--mint);
+}
+.hn-choices button[aria-pressed='true'] i {
+  background: #85ffe02b;
+}
+.hn-choices button span {
+  display: grid;
+  place-items: center;
+  color: var(--gold);
+  font: 500 0.93em var(--mono);
+}
+.hn-choices button[aria-pressed='true'] span {
+  color: var(--mint);
+}
+.hn-choices button b {
+  font-size: 1.03em;
+  font-weight: 660;
+  letter-spacing: -0.018em;
+  line-height: 1.03;
+  text-align: left;
+}
+.hn-board em {
+  font: 500 0.98em var(--mono);
+  margin-left: auto;
+}
+.hn-screen .hn-choices button:disabled {
+  opacity: 0.87;
+}
+.hn-result > div:last-child {
+  font-weight: 700;
+  animation: retune 0.3s;
+}
+.hn-result svg,
+.hn-result em {
+  color: var(--mint);
+}
+.hn-screen .progress {
+  height: 0.23em;
+  background: #ffffff16;
+}
+.hn-screen .progress i {
+  transition: width 0.12s linear;
+}
+@media (max-width: 670px) and (orientation: portrait) {
+  .screen.rg-screen.hn-screen {
+    font-size: 3.55cqw;
+    padding: 1em;
+  }
+  .hn-board {
+    grid-template-rows: 2.25em minmax(0, 1fr) 2em 6.5em;
+  }
+  .hn-title a {
+    font-size: 1.72em;
+  }
+  .hn-waves {
+    gap: 0.1em;
+  }
+  .hn-waves i {
+    width: 0.13em;
+  }
+  .hn-top,
+  .hn-label,
+  .hn-wire,
+  .hn-stats {
+    font-size: 0.87em;
+  }
+  .hn-wire b {
+    animation-name: hnShortScroll;
+  }
+  @keyframes hnShortScroll {
+    0%,
+    18% {
+      transform: translateX(0);
+    }
+    88%,
+    100% {
+      transform: translateX(min(0px, 18em - 100%));
+    }
+  }
+  .hn-screen .hn-choices button {
+    font-size: 0.98em;
+    gap: 0.38em;
+  }
+  .hn-guide button {
+    font-size: 13px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hn-title,
+  .hn-waves i,
+  .hn-wire b,
+  .hn-result > div:last-child {
+    animation: none;
+  }
+}

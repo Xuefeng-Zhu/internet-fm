@@ -214,7 +214,10 @@ export function Scale({ stations, s, select, scan, preview, release }) {
         {stations.map((x) => (
           <button
             key={x.id}
-            className="pin"
+            className={x.interactive ? 'pin game-pin' : 'pin'}
+            title={
+              x.title + ' · ' + x.freq.toFixed(1) + ' FM' + (x.interactive ? ' · Live game' : '')
+            }
             aria-label={'Tune ' + x.freq}
             onClick={(e) => {
               if (e.detail === 0) select(x)

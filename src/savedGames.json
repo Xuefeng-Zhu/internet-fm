@@ -1,0 +1,9 @@
+{
+  "Rank:points": "root = GameBoard([intro, play, meter, lock])\n$progress = 0\nintro = Prompt(\"Front Page Frenzy\")\nplay = Rank(\"points\", $progress)\nmeter = Meter(\"Buzz\", $progress)\nlock = Lock(\"Seal it\", $progress == 100)",
+  "Match:artist": "root = GameBoard([intro, play, meter, lock])\n$progress = 0\nintro = Prompt(\"Chart Topper Clash\")\nplay = Match(\"artist\", $progress)\nmeter = Meter(\"Vibe\", $progress)\nlock = Lock(\"Lock song\", $progress == 100)",
+  "Locate:epicenter": "root = GameBoard([intro, play, meter, lock])\n$progress = 0\nintro = Prompt(\"Quake Zone Showdown\")\nplay = Locate(\"epicenter\", $progress)\nmeter = Meter(\"Rumble\", $progress)\nlock = Lock(\"Pin drop\", $progress == 100)",
+  "Match:pitch": "root = GameBoard([intro, play, meter, lock])\n$progress = 0\nintro = Prompt(\"Launch Pad Hustle\")\nplay = Match(\"pitch\", $progress)\nmeter = Meter(\"Hype\", $progress)\nlock = Lock(\"Ship it\", $progress == 100)",
+  "Timeline:year": "root = GameBoard([intro, play, meter, lock])\n$progress = 0\nintro = Prompt(\"Time Warp Trivia\")\nplay = Timeline(\"year\", $progress)\nmeter = Meter(\"Era\", $progress)\nlock = Lock(\"Lock era\", $progress == 100)",
+  "Predict:comments": "root = GameBoard([intro, play, meter, lock])\n$progress = 0\nintro = Prompt(\"Thread Bets Live\")\nplay = Predict(\"comments\", $progress)\nmeter = Meter(\"Heat\", $progress)\nlock = Lock(\"Call it\", $progress == 100)",
+  "Allocate:points": "root = GameBoard([intro, play, meter, lock])\n$progress = 0\nintro = Prompt(\"Point Split Dash\")\nplay = Allocate(\"points\", $progress)\nmeter = Sprint(45, $progress)\nlock = Lock(\"Go live\", $progress == 100)"
+}

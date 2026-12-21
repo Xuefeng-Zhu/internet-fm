@@ -56,14 +56,20 @@ function inspect(tool, info) {
   )
     throw Error('Unexpected Monid quote')
 }
-export async function api(path, body) {
+// Each listener gets a separate client, including for quote checks and polling.
+export const monidClient = (credential) => (path, body) => requestMonid(credential, path, body)
+export const api = monidClient(key)
+
+async function requestMonid(credential, path, body) {
   const response = await fetch('https://api.monid.ai/v1/' + path, {
     method: body ? 'POST' : 'GET',
-    headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+    headers: { Authorization: 'Bearer ' + credential, 'Content-Type': 'application/json' },
     redirect: 'error',
     signal: AbortSignal.timeout(35000),
     body: body && JSON.stringify(body),
   })
+  if ([401, 402, 403].includes(response.status))
+    throw Object.assign(Error('Monid declined request'), { name: 'MonidDeclined' })
   if (response.status >= 500 || response.status === 408)
     throw Object.assign(Error('Monid unavailable'), { name: 'ProviderUnavailable' })
   if (!response.ok) throw Error('Monid unavailable')

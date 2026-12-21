@@ -4,16 +4,34 @@ export async function build(
   config,
   method,
   topic,
-  { host, share = false, report = () => {}, onProgram = () => {}, context, previous } = {},
+  {
+    host,
+    share = false,
+    report = () => {},
+    onProgram = () => {},
+    context,
+    previous,
+    monidKey,
+  } = {},
 ) {
   const r = await fetch('/api/' + method, {
     method: 'POST',
+    redirect: 'error',
     headers: {
       accept: 'application/x-ndjson',
       'content-type': 'application/json',
       'x-radio': config.hosted ? 'create' : config.token,
+      ...(monidKey ? { Authorization: 'Bearer ' + monidKey } : {}),
     },
-    body: JSON.stringify({ topic, host, share, context, previous, estimate: config.estimates[method] }),
+    body: JSON.stringify({
+      topic,
+      host,
+      share,
+      context,
+      previous,
+      estimate: config.estimates[method],
+      personalKey: monidKey !== undefined,
+    }),
   })
   if (!r.ok) {
     const info = await r.json().catch(() => null)

@@ -64,7 +64,7 @@ async function share(p, show) {
   await receiver.locator('h1').filter({ hasText: show.title }).waitFor()
   await click(receiver, 'Play')
   await playing(receiver)
-  await receiver.locator('.soft button').last().click()
+  await click(receiver, show.game.type === 'Choice' ? 'On-air quiz' : 'Range test')
   if (show.game.type === 'Choice')
     await receiver.locator('.answers button').nth(show.game.answer).click()
   else await receiver.locator('.gauge input').fill(String(show.game.answer))
@@ -86,7 +86,7 @@ try {
     assert.equal(replay.tape, show.tape)
     assert.ok(replay.cached)
   } else if (process.argv.includes('--ask')) {
-    await click(p, 'Next station')
+    await click(p, 'Preset 2 Deep Blue')
     await click(p, 'Play')
     await playing(p)
     await click(p, 'Hold broadcast')

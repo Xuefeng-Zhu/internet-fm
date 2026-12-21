@@ -40,12 +40,16 @@ test('Only valid, same-origin requests reserve quota. No private IDs in the resu
     },
     setup: async () => null,
     produce: async () => ({
-      station: { recording: { id: 'private', cost: 0.01 }, receipts: [{ id: 'private', cost: 0.008 }] },
+      station: {
+        recording: { id: 'private', cost: 0.01 },
+        receipts: [{ id: 'private', cost: 0.008 }],
+      },
       bytes: Buffer.from('audio'),
     }),
   })
   assert.equal(
-    (await invoke(run, { ...post, headers: { ...post.headers, origin: 'https://other.example' } })).code,
+    (await invoke(run, { ...post, headers: { ...post.headers, origin: 'https://other.example' } }))
+      .code,
     403,
   )
   assert.equal((await invoke(run, { ...post, body: { ...post.body, topic: ' ' } })).code, 400)
@@ -91,4 +95,96 @@ test('Parallel claims cannot spend twice. Limits are per UTC day and shared acro
   assert.equal(await claim('brand new', 0), 'daily')
   assert.equal(await claim('visitor', 1, 86400000), 'ok')
   assert.ok(!JSON.stringify([...map.values()]).includes('question '))
+})
+
+const personalRequest = (token, topic = 'Comets') => ({
+  ...post,
+  headers: { ...post.headers, authorization: 'Bearer ' + token },
+  body: { ...post.body, topic, personalKey: true, share: true },
+})
+
+test('Concurrent personal keys stay request-scoped through recording and artwork, outside free quota', async (t) => {
+  const requests = []
+  const archives = []
+  let claims = 0
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.ok(url.startsWith('https://api.monid.ai/v1/'))
+    const { topic, stage } = JSON.parse(options.body)
+    requests.push([topic, stage, options.headers.Authorization])
+    return Response.json({ receipt: { cost: 0.0035 } })
+  })
+  const run = handler({
+    enabled: true,
+    claim: async () => {
+      claims++
+      return 'daily'
+    },
+    setup: async (_, topic, call) => call('inspect', { topic, stage: 'setup' }),
+    produce: async (topic, _, id, { call }) => {
+      await call('run', { topic, stage: 'record' })
+      return {
+        station: { title: topic, scene: 'sea', recording: { id: 'private', cost: 0.01 } },
+        bytes: Buffer.from('audio'),
+      }
+    },
+    illustrate: async (title, call) => call('run', { topic: title.split(' ')[0], stage: 'art' }),
+    save: async (data) => {
+      archives.push(data)
+      return data
+    },
+  })
+  const results = await Promise.all([
+    invoke(run, personalRequest('listener-A', 'Mars')),
+    invoke(run, personalRequest('listener-B', 'Earth')),
+  ])
+  assert.deepEqual(
+    results.map((x) => x.code),
+    [200, 200],
+  )
+  assert.equal(archives.length, 2)
+  assert.doesNotMatch(JSON.stringify([archives, results]), /listener-|personalKey|private/)
+  assert.equal(claims, 0)
+  for (const [topic, id] of [
+    ['Mars', 'A'],
+    ['Earth', 'B'],
+  ])
+    assert.deepEqual(
+      requests.filter(([name]) => name === topic),
+      ['setup', 'record', 'art'].map((stage) => [topic, stage, 'Bearer listener-' + id]),
+    )
+  assert.equal((await invoke(run)).code, 429)
+  assert.equal(claims, 1)
+  assert.equal(requests.length, 6)
+})
+
+test('Missing, malformed, unsupported or declined personal credentials never use host credits', async (t) => {
+  let attempts = 0,
+    calls = 0
+  const run = handler({
+    enabled: true,
+    claim: async () => {
+      attempts++
+      return 'daily'
+    },
+  })
+  t.mock.method(globalThis, 'fetch', async (_, options) => {
+    calls++
+    assert.equal(options.headers.Authorization, 'Bearer revoked')
+    return new Response(null, { status: 401 })
+  })
+  const bad = personalRequest('revoked')
+  for (const req of [
+    { ...bad, headers: post.headers },
+    { ...bad, body: post.body },
+    { ...bad, url: '/api/adventure' },
+    personalRequest('a b'),
+    personalRequest(''),
+  ])
+    assert.equal((await invoke(run, req)).code, 400)
+  assert.equal(calls, 0)
+  const result = await invoke(run, bad)
+  assert.match(result.data.error, /Monid declined/)
+  assert.doesNotMatch(JSON.stringify(result.data), /revoked/)
+  assert.equal(attempts, 0)
+  assert.equal(calls, 1)
 })

@@ -9,6 +9,7 @@
     "build": "vite build",
     "test": "node --test test/*.test.js",
     "smoke": "node test/browser.js",
+    "test:hn": "node test/hn.js",
     "wildcard": "node test/wildcard.js"
   },
   "dependencies": {

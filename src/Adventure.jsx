@@ -36,7 +36,7 @@ export default function Adventure({ id }) {
     current = useRef(run)
   const [config, setConfig] = useState({}),
     [active, highlight] = useState([3]),
-    [source, inspect] = useState(true)
+    [source, inspect] = useState(false)
   const [topic, type] = useState(''),
     [state, sound] = useState('idle'),
     [volume, setVolume] = useState(70)

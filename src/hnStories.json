@@ -1,0 +1,62 @@
+[
+  {
+    "id": 50979750,
+    "short": "The macOS bug",
+    "title": "A macOS bug goes unnoticed for 17 years",
+    "script": "A file is there, but its contents seem to vanish. On Hacker News, a seventeen year old Mac O S bug has readers debating one tiny detail. What happens when you clear a file’s compression flag without decompressing its contents? You’re on Hacker News FM. Pick our next story below.",
+    "ms": 18288,
+    "points": 193,
+    "comments": 23,
+    "at": 1797835458784
+  },
+  {
+    "id": 50977627,
+    "short": "Predicting 2027",
+    "title": "Ask HN opens the floor for 2027 predictions",
+    "script": "Get out your crystal ball. The annual predictions thread is back. The rules? One prediction per line. The best part is the time machine in the opening post. You can check last year’s guesses against what actually happened. Which story should we cover next? You decide.",
+    "ms": 16920,
+    "points": 488,
+    "comments": 1066,
+    "at": 1797835458784
+  },
+  {
+    "id": 50952276,
+    "short": "Mistral 5",
+    "title": "Mistral 5 puts home hardware to the test",
+    "script": "How fast can you run Mistral five on your own hardware? A new architecture breakdown has Hacker News readers trading benchmarks. Two people can quote very different speeds on the same box. Before you compare numbers, ask what they were running. Cast your vote for the next story.",
+    "ms": 16308,
+    "points": 410,
+    "comments": 49,
+    "at": 1797835458784
+  },
+  {
+    "id": 50950956,
+    "short": "Beyond Excel VBA",
+    "title": "A 13-year quest to replace Excel VBA",
+    "script": "Thirteen years. That’s how long one developer says it took to build a successor to Excel’s Visual Basic for Applications. Here’s a challenge for you. Imagine replacing every macro at your company. Which spreadsheet would you be afraid to touch? Choose the next headline on your radio.",
+    "ms": 17532,
+    "points": 47,
+    "comments": 13,
+    "at": 1797835458784
+  },
+  {
+    "id": 50981562,
+    "short": "Synthetic data",
+    "title": "Iskierka gives synthetic data its own language",
+    "script": "Picture a database of a million people, none of whom exist. A project called Iskierka gives developers a language for generating synthetic data. The tricky part? Making the details agree. A customer’s first order shouldn’t predate their birth. What’s next on air? That’s up to you.",
+    "ms": 17928,
+    "points": 70,
+    "comments": 4,
+    "at": 1797835458784
+  },
+  {
+    "id": 50975293,
+    "short": "40C3 calendar",
+    "title": "The 40C3 talk schedule has landed",
+    "script": "Grab a calendar. The schedule for the fortieth Chaos Communication Congress is up, and it’s making the rounds on Hacker News. Here’s my conference rule. Save one slot for a talk whose title you barely understand. You might come away with a new hobby. Vote now for the next story.",
+    "ms": 16092,
+    "points": 237,
+    "comments": 44,
+    "at": 1797835458784
+  }
+]

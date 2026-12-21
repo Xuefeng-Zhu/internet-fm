@@ -26,7 +26,7 @@ try {
   }
   const onAir = () => p.locator('.status').filter({ hasText: 'ON AIR' }).waitFor()
   const progress = () => p.locator('.progress i').evaluate((el) => parseFloat(el.style.width))
-  await click('Next station')
+  await click('Preset 2 Deep Blue')
   await click('Play')
   await onAir()
   await p.waitForFunction(() => parseFloat(document.querySelector('.progress i').style.width) > 4)

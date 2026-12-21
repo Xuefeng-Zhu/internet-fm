@@ -1,3 +1,6 @@
+import { createHnRadio } from './hn.js'
+import stories from '../src/hnStories.json' with { type: 'json' }
+import { gamesApi } from './radioGames.js'
 import { episodeEstimate } from './adventure.js'
 import { handler } from '../api/[method].js'
 import { mp3 } from './media.js'
@@ -47,6 +50,8 @@ async function produce(method, topic) {
 export function makeServer({ generate = produce, enabled = !!key } = {}) {
   const token = randomUUID(),
     jobs = new Map()
+  const hn = createHnRadio(stories)
+  const radioGames = gamesApi({ enabled, jobs })
   return createServer(async (req, res) => {
     function send(status, data) {
       res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
@@ -93,10 +98,19 @@ export function makeServer({ generate = produce, enabled = !!key } = {}) {
         },
       })(req, res)
     }
-    if (path === '/api/status') return send(200, { enabled, estimates, token, episodeEstimate })
+    if (path === '/api/status')
+      return send(200, {
+        enabled,
+        hnLive: true,
+        personalKey: true,
+        estimates,
+        token,
+        episodeEstimate,
+      })
     if (path.startsWith('/api/')) {
       if (
-        !enabled ||
+        req.headers.authorization !== undefined ||
+        (!enabled && path !== '/api/games' && path !== '/api/hn') ||
         req.method !== 'POST' ||
         req.headers.origin !== 'http://' + host ||
         req.headers['x-radio'] !== token ||
@@ -112,6 +126,31 @@ export function makeServer({ generate = produce, enabled = !!key } = {}) {
         }
         const data = JSON.parse(body),
           method = path.slice(5)
+        if (data.personalKey) return send(400, {})
+        if (method === 'hn') {
+          try {
+            return send(200, hn(data))
+          } catch {
+            return send(400, { error: 'Invalid station request' })
+          }
+        }
+        if (method === 'games') {
+          try {
+            return send(200, await radioGames(data))
+          } catch (e) {
+            console.warn('Radio Games', data.op, e.name)
+            return send(422, {
+              error:
+                e.message === 'Studio limit'
+                  ? 'Studio limit reached. Quick remixes still work.'
+                  : data.op === 'remix' || data.op === 'broadcast-remix'
+                    ? 'No new playable program. Try a quick remix.'
+                    : data.op === 'voice'
+                      ? 'Recording unavailable. Try the station intro.'
+                      : 'This broadcast is unavailable. Try another station.',
+            })
+          }
+        }
         const topic = parseTopic(method, data)
         if (!topic) return send(400, {})
         const requestId = JSON.stringify([method, topic])

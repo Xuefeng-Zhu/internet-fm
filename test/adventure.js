@@ -22,6 +22,11 @@ try {
   }
   let quota = true
   await p.route('**/api/**', async (route) => {
+    // The mocked studio must also advertise availability on a keyless checkout.
+    if (route.request().url().endsWith('/api/status')) {
+      const status = await route.fetch()
+      return route.fulfill({ response: status, json: { ...(await status.json()), enabled: true } })
+    }
     if (route.request().method() !== 'POST') return route.continue()
     const { phase } = route.request().postDataJSON()
     calls.push(phase)
@@ -36,7 +41,8 @@ try {
     })
   })
   await p.goto(url, { waitUntil: 'networkidle' })
-  await click('Moon Rescue')
+  assert.equal(await p.getByRole('button', { name: 'Moon Rescue' }).count(), 0)
+  await p.goto(new URL('?adventure=moon', url).href)
   await p.waitForLoadState('networkidle')
   await shot('moon')
   await click('Play')
@@ -81,6 +87,8 @@ try {
   await click('Morse')
   await click('Boost')
   await click('Link')
+  assert.equal(await p.locator('.inspect-key').getAttribute('aria-pressed'), 'false')
+  await click('OpenUI source')
   await p.locator('.mission-log').waitFor()
   await shot('relay')
   assert.deepEqual(calls, ['prepare', 'prepare', 'resolve'])

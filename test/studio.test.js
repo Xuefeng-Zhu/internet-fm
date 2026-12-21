@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { statSync } from 'node:fs'
 import { hidden, desks, hosts, secrets, customBand } from '../src/band.js'
+import { band as gameBand } from '../src/gameBand.js'
 import { presets } from '../src/stations.js'
 import extras from '../src/extras.json' with { type: 'json' }
 import { compile, selectScene, instruments } from '../src/program.js'
@@ -13,7 +14,12 @@ test('Midnight and five-preset requirements are independent. The band has no col
   assert.equal(secrets([], 13).length, 4)
   assert.equal(secrets([...ids.slice(1), 'aurora'], 0).length, 5)
   assert.equal(secrets(ids, 0).length, 6)
-  const band = [...customBand, 100, ...[...presets, ...hidden, ...desks].map((s) => s.freq)]
+  const band = [
+    ...customBand,
+    100,
+    92.7,
+    ...[...presets, ...hidden, ...desks, ...gameBand].map((s) => s.freq),
+  ]
   assert.equal(band.length, new Set(band).size)
   for (const s of hidden) {
     assert.equal(extras[s.id].recording.voice, hosts[s.host].voice)
@@ -104,7 +110,10 @@ test('Model commentary can wrap a valid station. Broken JSON uses a real source 
     source: 0,
     game: { type: 'Choice', question: 'How many?', choices: ['76', '36', '66'], answer: 0 },
   }
-  assert.deepEqual(decodeShow('Here is the show.\n' + JSON.stringify(good) + '\nEnjoy.', sources), good)
+  assert.deepEqual(
+    decodeShow('Here is the show.\n' + JSON.stringify(good) + '\nEnjoy.', sources),
+    good,
+  )
   const excerpt = decodeShow('{invalid', sources)
   assert.equal(excerpt.excerptEdition, true)
   assert.equal(excerpt.game.choices[excerpt.game.answer], '76')

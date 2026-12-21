@@ -1,7 +1,7 @@
 import { Lab, LangView, ProgramPreview, ChangeScreen } from './Lab.jsx'
 import { validatePanel } from './panel.js'
 import demo from './pendulum.json'
-import { Moon, CodeXml } from 'lucide-react'
+import { CodeXml } from 'lucide-react'
 import { RecordingDeck } from './RecordingDeck.jsx'
 import { saveRecording, topicId } from './recordings.js'
 import React, { useState, useEffect, useRef } from 'react'
@@ -12,6 +12,8 @@ import '@fontsource/ibm-plex-mono/500.css'
 import './style.css'
 import './wildcard.css'
 import './adventure.css'
+import { hacker, useHackerLive } from './HackerLive.jsx'
+import { gameStations, useRadioGames } from './RadioGames.jsx'
 import { ambience, unlockAudio } from './soundscape.js'
 import { build } from './service.js'
 import { mysteries, Secrets, Share, Trace, Ask, Live, sleeve } from './studio.jsx'
@@ -77,13 +79,19 @@ function Create({ config, complete, busy, setBusy, custom }) {
     [steps, trace] = useState([]),
     [host, setHost] = useState('')
   const [method, methodSet] = useState('monid')
+  const [personal, setPersonal] = useState(false)
+  const keyField = useRef(null)
   const [text, setText] = useState(''),
     [error, setError] = useState('')
   const clip = method === 'clip',
     paid = method === 'monid'
+  const canCreate = config.enabled || personal
   async function send(e) {
     e.preventDefault()
-    if (busy || !text.trim()) return
+    if (busy || !canCreate || !text.trim()) return
+    const monidKey = personal ? keyField.current.value.trim() : undefined
+    if (personal && (!/^[!-~]{1,512}$/.test(monidKey) || monidKey.includes(',')))
+      return setError('Enter a valid Monid API key.')
     setBusy(true)
     showProgram('')
     setError('')
@@ -94,6 +102,7 @@ function Create({ config, complete, busy, setBusy, custom }) {
       const saved = custom.find((s) => s.requestId === requestId && !(s.expires < Date.now()))
       if (saved) return complete(saved)
       const data = await build(config, method, text.trim(), {
+        monidKey,
         host,
         share: publish,
         onProgram: showProgram,
@@ -206,27 +215,62 @@ function Create({ config, complete, busy, setBusy, custom }) {
           ? 'Save audio, story, artwork and challenge on the server for 14 days. Anyone with the link can play.'
           : 'Keep the recording in this browser only.'}
       </p>
+      {config.personalKey && (
+        <div className="personal-key">
+          <button
+            type="button"
+            aria-expanded={personal}
+            onClick={() => {
+              setPersonal(!personal)
+              setError('')
+            }}
+          >
+            {personal ? 'Cancel use of my key' : 'Use my own Monid API key'}
+          </button>
+          {personal && (
+            <>
+              <label>
+                Monid API key
+                <input
+                  ref={keyField}
+                  type="password"
+                  autoComplete="off"
+                  spellCheck={false}
+                  required
+                  aria-describedby="key-notice"
+                />
+              </label>
+              <p id="key-notice" className="price">
+                Your Monid account pays for this station only. Internet FM forwards the key to Monid
+                without saving it. The free quota stays untouched.
+              </p>
+            </>
+          )}
+        </div>
+      )}
       <Trace steps={steps} busy={busy} />
-      {!config.enabled ? (
+      {!canCreate ? (
         <p>
           {config.enabled === undefined
             ? 'Connecting to the studio…'
-            : 'New stations are temporarily unavailable. You can still play the presets.'}
+            : config.personalKey
+              ? 'Free generation is unavailable. Use your own key or play a preset.'
+              : 'New stations are temporarily unavailable. You can still play the presets.'}
         </p>
       ) : (
         <button className="action" disabled={!text.trim() || busy}>
           {busy
             ? 'Building your station…'
-            : config.hosted
+            : config.hosted && !personal
               ? 'Create station'
-              : 'Create with voice · ~$' +
+              : (personal ? 'Create with my key · ~$' : 'Create with voice · ~$') +
                 (config.estimates[method] + (publish ? config.estimates.artwork : 0)).toFixed(5)}
           <ArrowRight />
         </button>
       )}
-      {config.enabled && (
+      {canCreate && (
         <p className="price">
-          {config.hosted
+          {config.hosted && !personal
             ? 'No API key needed. Up to ' +
               config.limits.visitor +
               ' free requests per network each day, while shared slots last.'
@@ -263,9 +307,13 @@ function Collection({ stations, tapes, only, select }) {
             )}
           </div>
           <span>
-            <b>{s.title}</b>
+            <b>
+              {s.title}
+              {s.live && <em className="game-badge">Live</em>}
+              {s.interactive && <em className="game-badge">Live game</em>}
+            </b>
             <small>
-              {s.freq.toFixed(1)} FM · {hostFor(s)}{' '}
+              {s.freq.toFixed(1)} FM · {s.interactive ? s.source : hostFor(s)}{' '}
               {s.edition ? new Date(s.edition).toLocaleString() : ''}{' '}
               {tapes.includes(s.id) ? ' · Collected' : ''}
             </small>
@@ -382,16 +430,7 @@ function App() {
   const [config, configure] = useState({})
   const playing = state === 'playing',
     active = playing || state === 'loading'
-  const stations = collection
-    .filter(
-      (x) =>
-        !x.desk ||
-        x === s ||
-        ((!s.desk || x.desk !== s.desk) && custom.find((y) => y.desk === x.desk) === x),
-    )
-    .sort((a, b) => a.freq - b.freq)
   const exploring = useRef(false)
-  exploring.current = mode === 'explore' || !!patch
   const engine = useRef()
   if (!engine.current)
     engine.current = player(
@@ -409,10 +448,61 @@ function App() {
       },
     )
   const radio = engine.current
+  const resumeStation = useRef(false)
+  const fm = useHackerLive({ config, volume, leave: leaveGame })
+  const arcade = useRadioGames({
+    volume,
+    config,
+    paused: !!modal || !!scan,
+    engine,
+    playback: state,
+    position: progress,
+    leave: leaveGame,
+    select,
+  })
+  const games = fm.channel ? fm : arcade
+  const channel = games.channel
+  exploring.current = mode === 'explore' || !!patch || !!channel?.broadcast
+  const tuned = channel?.broadcast ? s : channel || s
+  const onAir = channel ? games.state === 'playing' : active
+  const interactive = config.hnLive ? [...gameStations, hacker] : config.token ? gameStations : []
+  function liveGame() {
+    noise()
+    if (!games.fromBroadcast(s)) return open('game')
+    setMode('listen')
+    if (state === 'paused') radio.resume()
+    else if (s.audio) radio.play(s)
+  }
+  // A saved hourly Hacker FM tape and the live desk share 91.3 on the dial.
+  const playingArchive = s.desk === 'hacker' && !channel
+  const stationList = [
+    ...collection.filter(
+      (x) => !config.hnLive || x.desk !== 'hacker' || (x === s && playingArchive),
+    ),
+    ...interactive.filter((x) => !x.live || !playingArchive),
+  ]
+  const stations = stationList
+    .filter(
+      (x) =>
+        !x.desk ||
+        x === s ||
+        ((!s.desk || x.desk !== s.desk) && custom.find((y) => y.desk === x.desk) === x),
+    )
+    .sort((a, b) => a.freq - b.freq)
   useEffect(() => {
     fetch('/api/status')
       .then((r) => r.json())
-      .then(configure)
+      .then((settings) => {
+        configure(settings)
+        const query = new URLSearchParams(location.search)
+        if (
+          settings.hnLive &&
+          query.get('live') === 'hn' &&
+          !query.has('tape') &&
+          !query.has('games')
+        )
+          fm.tune(hacker, false)
+      })
       .catch(() => configure({ enabled: false }))
     const timer = setInterval(() => setHour(new Date().getHours()), 15000)
     const incoming = new URLSearchParams(location.search).get('tape')
@@ -447,10 +537,35 @@ function App() {
   const level = mode === 'explore' ? value : 50
   useEffect(() => {
     if (scan) return ambience('static', (volume / 100) * (1 - scan.power / 110))
-    if (!modal && (playing || mode === 'explore')) return ambience(s.scene, volume / 100, level)
-  }, [scan, playing, mode, modal, s, volume, level])
+    if (!channel && !modal && (playing || mode === 'explore'))
+      return ambience(s.scene, volume / 100, level)
+  }, [scan, playing, mode, modal, s, volume, level, channel])
   const noise = (t = false) => clickSound(volume / 100, t)
-  function select(next, autoplay = active) {
+  function leaveGame() {
+    games.off()
+    noise(true)
+    if (resumeStation.current && state === 'paused') radio.resume()
+    resumeStation.current = false
+  }
+  function select(next, autoplay = onAir) {
+    if (next.interactive || next.live) {
+      if (!channel || channel.broadcast) {
+        resumeStation.current = playing
+        if (playing) radio.pause()
+        if (state === 'loading') radio.stop()
+      }
+      setModal('')
+      noise(true)
+      const target = next.live ? fm : arcade
+      if (target !== games) games.off()
+      target.tune(next, autoplay)
+      return
+    }
+    if (channel) {
+      games.off()
+      resumeStation.current = false
+    }
+
     if ((next.mystery || next === bonus || next === demo) && !found.includes(next.id))
       discover([...found, next.id])
     radio.stop()
@@ -459,7 +574,6 @@ function App() {
     setModal('')
     const generated = next.lang || revisions.some((x) => x.id === next.id)
     setMode(generated ? 'patch' : 'listen')
-    if (generated) inspect(true)
     respond('')
     setValue(0)
     noise(true)
@@ -467,7 +581,8 @@ function App() {
   }
   function preview(freq) {
     if (!seeking.current) {
-      seeking.current = { active }
+      seeking.current = { active: onAir }
+      if (channel && onAir) games.pause()
       if (playing) radio.pause()
       if (state === 'loading') radio.stop()
     }
@@ -495,8 +610,11 @@ function App() {
     if (!pending) return
     seeking.current = null
     setScan(null)
-    if (!cancel && pending.next !== s) select(pending.next, pending.active)
-    else if (pending.active) resume()
+    if (!cancel && pending.next !== tuned) {
+      select(pending.next, pending.active)
+      if ((!channel || channel.broadcast) && (pending.next.interactive || pending.next.live))
+        resumeStation.current = pending.active
+    } else if (pending.active) channel ? games.play() : resume()
   }
   function resume() {
     setModal('')
@@ -506,6 +624,7 @@ function App() {
     else if (!active) radio.play(s)
   }
   function hold() {
+    if (channel) return games.hold()
     if (mode === 'hold') return resume()
     if (playing) radio.pause()
     if (state === 'loading') radio.stop()
@@ -514,7 +633,7 @@ function App() {
   const tune = (delta) =>
     select(
       stations[
-        (((stations.indexOf(s) + delta) % stations.length) + stations.length) % stations.length
+        (((stations.indexOf(tuned) + delta) % stations.length) + stations.length) % stations.length
       ],
     )
   function dial(v) {
@@ -532,10 +651,10 @@ function App() {
     setModal('')
     setMode('patch')
     dial(0)
-    inspect(true)
     if (state === 'paused') radio.resume()
   }
   function turn(delta) {
+    if (channel) return games.turn(delta)
     if (patch) {
       noise()
       respond('')
@@ -552,6 +671,7 @@ function App() {
   }
   const won = s.game.answer === value
   function check() {
+    if (channel) return games.submit()
     noise()
     if (patch) {
       const ok = value === detail.task.answer
@@ -577,6 +697,7 @@ function App() {
     setMode(view)
   }
   function onPlay() {
+    if (channel) return games.play()
     noise()
     if (playing) return radio.pause()
     if (state === 'loading') return radio.stop()
@@ -586,6 +707,7 @@ function App() {
     else radio.play(s)
   }
   function popup(name) {
+    if (channel && onAir) games.pause()
     if (playing) radio.pause()
     if (state === 'loading') radio.stop()
     setModal(name)
@@ -613,27 +735,27 @@ function App() {
   }
   useEffect(() => {
     function key(e) {
-      if (modal || scan || e.altKey || e.metaKey || e.ctrlKey) return
+      if (modal || games.modal || scan || e.altKey || e.metaKey || e.ctrlKey) return
       if (e.code === 'Space' && e.target.tagName !== 'INPUT') {
         e.preventDefault()
         onPlay()
       }
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-        if (patch && e.target.tagName === 'INPUT') return
+        if ((channel || patch) && e.target.tagName === 'INPUT') return
         e.preventDefault()
         turn(e.key === 'ArrowLeft' ? -1 : 1)
-        if (mode === 'game' && e.target.tagName === 'BUTTON') e.target.blur()
+        if ((mode === 'game' || channel?.live) && e.target.tagName === 'BUTTON') e.target.blur()
       }
       if (
         e.key === 'Enter' &&
-        (mode === 'game' || patch) &&
+        (channel || mode === 'game' || patch) &&
         (e.target.tagName !== 'BUTTON' || e.target.closest('.answers'))
       ) {
         e.preventDefault()
         check()
       }
       if (e.code === 'KeyH' && !e.repeat) hold()
-      if (e.key === 'Escape') open('listen')
+      if (e.key === 'Escape') channel ? leaveGame() : open('listen')
       if (/^[1-5]$/.test(e.key)) select(presets[+e.key - 1])
     }
     window.addEventListener('keydown', key)
@@ -647,14 +769,6 @@ function App() {
           Internet FM
         </div>
         <nav>
-          <button
-            className="moon-key"
-            aria-label="Moon Rescue"
-            onClick={() => location.assign('?adventure=moon')}
-          >
-            <Moon />
-            <span>Moon Rescue</span>
-          </button>
           <button
             className="inspect-key"
             aria-label="OpenUI source"
@@ -685,37 +799,45 @@ function App() {
           </button>
         </nav>
       </header>
-      <main className={transparent ? 'transparent' : ''}>
-        {transparent && (
-          <LangView
-            title={s.title}
-            generated={!!patch && !scan}
-            code={scan ? compile(s, 'scan') : patch ? lang : compile(s, mode)}
-            index={value}
-            detail={!scan && patch ? detail : null}
-          >
-            {patch && <small>Illustrative model · check the source in Signal info</small>}
-            <div className="lang-actions">
-              {detail && !patch && <button onClick={() => open('explore')}>Show AI screen</button>}
-              {!detail && <button onClick={() => select(demo, true)}>Play AI example</button>}
-              {mode !== 'hold' && (
-                <button onClick={() => popup('Change screen')}>Change screen</button>
-              )}
-              {edits.length > 0 && (
-                <button
-                  onClick={() => {
-                    revise(revisions.filter((x) => x !== edits[0]))
-                    dial(0)
-                    setMode(edits.length > 1 || s.lang ? 'patch' : 'listen')
-                  }}
-                >
-                  Undo
-                </button>
-              )}
-            </div>
-            {patch && <small>{edits[0]?.title || s.topic || 'Original model output'}</small>}
-          </LangView>
-        )}
+      <main
+        className={(channel && !scan ? 'radio-games ' : '') + (transparent ? 'transparent' : '')}
+        style={channel ? { '--accent': channel.color } : undefined}
+      >
+        {transparent &&
+          (channel && !scan ? (
+            games.source || <div />
+          ) : (
+            <LangView
+              title={s.title}
+              generated={!!patch && !scan}
+              code={scan ? compile(s, 'scan') : patch ? lang : compile(s, mode)}
+              index={value}
+              detail={!scan && patch ? detail : null}
+            >
+              {patch && <small>Illustrative model · check the source in Signal info</small>}
+              <div className="lang-actions">
+                {detail && !patch && (
+                  <button onClick={() => open('explore')}>Show AI screen</button>
+                )}
+                {!detail && <button onClick={() => select(demo, true)}>Play AI example</button>}
+                {mode !== 'hold' && (
+                  <button onClick={() => popup('Change screen')}>Change screen</button>
+                )}
+                {edits.length > 0 && (
+                  <button
+                    onClick={() => {
+                      revise(revisions.filter((x) => x !== edits[0]))
+                      dial(0)
+                      setMode(edits.length > 1 || s.lang ? 'patch' : 'listen')
+                    }}
+                  >
+                    Undo
+                  </button>
+                )}
+              </div>
+              {patch && <small>{edits[0]?.title || s.topic || 'Original model output'}</small>}
+            </LangView>
+          ))}
         <div className="device">
           <div className="antenna">
             <i />
@@ -736,16 +858,24 @@ function App() {
                   <button
                     className="holdKey"
                     aria-label="Hold broadcast"
-                    title="Pause and ask the host (H)"
+                    title={
+                      channel?.live
+                        ? 'Read the story (H)'
+                        : channel
+                          ? 'Remix this game (H)'
+                          : 'Pause and ask the host (H)'
+                    }
                     onClick={hold}
                   >
-                    {mode === 'hold' ? 'RESUME' : 'HOLD'}
+                    {!channel && mode === 'hold' ? 'RESUME' : 'HOLD'}
                   </button>
                 </div>
               </div>
               <div className="unit">
                 <div className="bezel">
-                  {patch && !scan ? (
+                  {channel && !scan ? (
+                    games.screen
+                  ) : patch && !scan ? (
                     <Lab
                       lang={lang}
                       index={value}
@@ -782,70 +912,76 @@ function App() {
                     />
                   )}
                 </div>
-                <Scale {...{ stations, s, select, scan, preview, release }} />
+                <Scale {...{ stations, s: tuned, select, scan, preview, release }} />
               </div>
             </div>
             <Controls
               {...{
-                playing,
+                playing: channel ? onAir : playing,
                 scan,
                 preview,
                 release,
-                state,
+                state: channel ? games.state : state,
                 onPlay,
                 volume,
                 setVolume,
                 tune,
                 turn,
-                mode,
+                mode: channel ? 'patch' : mode,
                 check,
                 stations,
-                patchMax: patch ? detail.values.length - 1 : null,
-                value,
+                patchMax: channel ? games.info.max : patch ? detail.values.length - 1 : null,
+                value: channel ? games.info.value : value,
               }}
-              station={s}
+              station={tuned}
             />
           </section>
         </div>
-        <div className="guide">
-          {error ? (
-            <span role="alert">{error}</span>
-          ) : (
-            <>
-              <span>
-                <kbd>
-                  <ArrowLeft />
-                </kbd>
-                <kbd>
-                  <ArrowRight />
-                </kbd>
-                {patch
-                  ? 'Adjust'
-                  : mode === 'game'
-                    ? 'Choose'
-                    : mode === 'explore'
-                      ? 'Explore'
-                      : 'Tune'}
-              </span>
-              <span>
-                <kbd>{mode === 'game' || patch ? 'Enter' : 'Space'}</kbd>
-                {mode === 'game' || patch ? 'Lock in' : 'Play / pause'}
-              </span>
-              <span>
-                <kbd>1–5</kbd>Presets
-              </span>
-            </>
-          )}
-          <button onClick={() => popup('Signal info')}>
-            <Info />
-            Signal info
-          </button>
-          <button onClick={() => popup('Share tape')}>
-            <CassetteTape />
-            Share tape
-          </button>
-        </div>
+        {channel ? (
+          games.guide
+        ) : (
+          <div className="guide">
+            {error ? (
+              <span role="alert">{error}</span>
+            ) : (
+              <>
+                <span>
+                  <kbd>
+                    <ArrowLeft />
+                  </kbd>
+                  <kbd>
+                    <ArrowRight />
+                  </kbd>
+                  {patch
+                    ? 'Adjust'
+                    : mode === 'game'
+                      ? 'Choose'
+                      : mode === 'explore'
+                        ? 'Explore'
+                        : 'Tune'}
+                </span>
+                <span>
+                  <kbd>{mode === 'game' || patch ? 'Enter' : 'Space'}</kbd>
+                  {mode === 'game' || patch ? 'Lock in' : 'Play / pause'}
+                </span>
+                <span>
+                  <kbd>1–5</kbd>Presets
+                </span>
+              </>
+            )}
+            {mode === 'hold' && <button onClick={liveGame}>Live game</button>}
+            <button onClick={() => popup('Signal info')}>
+              <Info />
+              Signal info
+            </button>
+            <button onClick={() => popup('Share tape')}>
+              <CassetteTape />
+              Share tape
+            </button>
+          </div>
+        )}
       </main>
+      {games.dialog}
       {modal && (
         <Modal
           name={modal}
@@ -880,7 +1016,10 @@ function App() {
               <Share s={s} />
             </>
           ) : modal === 'Live channels' ? (
-            <Live {...{ config, complete, busy, setBusy, custom }} />
+            <Live
+              {...{ config, complete, busy, setBusy, custom }}
+              joinHN={() => select(hacker, true)}
+            />
           ) : modal === 'Change screen' ? (
             <ChangeScreen
               {...{
@@ -922,7 +1061,9 @@ function App() {
                 />
               )}
               <Collection
-                stations={collection}
+                stations={
+                  modal === 'Stations' ? stationList.sort((a, b) => a.freq - b.freq) : collection
+                }
                 tapes={tapes}
                 only={modal === 'My tapes'}
                 select={(s) => select(s, true)}
