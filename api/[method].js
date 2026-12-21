@@ -1,3 +1,5 @@
+import { panelFor } from '../server/live.js'
+import { validatePanel } from '../src/panel.js'
 import { key } from '../server/account.js'
 import { estimates, parseTopic, prepare, record } from '../server/shows.js'
 import { limits, reserve } from '../server/limits.js'
@@ -7,6 +9,7 @@ import { desks, hosts } from '../src/band.js'
 import { compile } from '../src/program.js'
 const available = !!key && !!(process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID)
 const messages = {
+  edits: 'This network has used its two daily screen changes. Your previous screen is still available.',
   daily: 'Today’s free station slots are full. Try again after midnight UTC or play a preset.',
   visitor: 'This network has used its four free stations today. Try again after midnight UTC.',
   duplicate: 'This show was recently requested. Check Stations or try again in four minutes.',
@@ -57,6 +60,17 @@ export function handler({
       return res.status(403).json({ error: 'Create a station on the Internet FM website.' })
     const topic = parseTopic(method, req.body)
     if (!topic) return res.status(400).json({ error: 'Check your topic or story and try again.' })
+    const revision = method === 'redesign'
+    let previous
+    if ((revision || method === 'ask') && req.body.previous) {
+      try {
+        previous = validatePanel(req.body.previous).code
+      } catch {
+        return res.status(400).json({ error: 'Invalid previous screen.' })
+      }
+    }
+    const context = typeof req.body.context === 'string' ? req.body.context.slice(0, 550) : ''
+    if (revision && !context) return res.status(400).json({ error: 'Select a station first.' })
     const desk = method === 'live' ? desks.find((x) => x.id === topic) : null
     const host =
       desk?.host ||
@@ -109,9 +123,25 @@ export function handler({
             ? 'Arranging your clipping'
             : 'Opening the studio',
       )
+      const publish = (lang) => {
+        if (stream) send({ lang })
+      }
+      if (revision) {
+        stage = 'design'
+        const panel = await panelFor({ script: context, previous, request: topic }, { report, publish })
+        if (!panel.lang) throw Error('No valid screen')
+        return done({ lang: panel.lang, receipts: panel.receipts.map(publicReceipt), trace })
+      }
       const local = await setup(method, topic)
       stage = 'broadcast'
-      const { bytes, station } = await produce(topic, local, undefined, { desk, host, question, report })
+      const { bytes, station } = await produce(topic, local, undefined, {
+        desk,
+        host,
+        question,
+        report,
+        publish,
+        previous,
+      })
       const { recording, receipts, ...show } = station
       const data = {
         ...show,
@@ -142,8 +172,9 @@ export function handler({
     } catch (error) {
       console.error('Radio unavailable', stage, error.name)
       const problem = {
-        error:
-          stage === 'prepare' && method === 'wiki'
+        error: revision
+          ? 'Could not build this screen. The original is unchanged.'
+          : stage === 'prepare' && method === 'wiki'
             ? 'Could not read this article. Try an exact English Wikipedia title.'
             : desk
               ? 'No edition available. Try another frequency.'

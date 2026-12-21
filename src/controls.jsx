@@ -74,6 +74,7 @@ function Knob({ label, value, max, change, press, rotation, step = 1, icon, swee
 }
 export function Controls({
   playing,
+  patchMax,
   state,
   onPlay,
   volume,
@@ -92,12 +93,10 @@ export function Controls({
   const muted = useRef(74)
   const lab = mode === 'explore'
   const game = mode === 'game'
-  const max = lab
-    ? 100
-    : game
-      ? (station.game.max ?? station.game.choices.length - 1)
-      : stations.length - 1
-  const idx = game || lab ? value : stations.indexOf(station)
+  const max =
+    patchMax ??
+    (lab ? 100 : game ? (station.game.max ?? station.game.choices.length - 1) : stations.length - 1)
+  const idx = game || lab || patchMax ? value : stations.indexOf(station)
   return (
     <div className="controls">
       <Knob
@@ -145,9 +144,11 @@ export function Controls({
         label="Tuning"
         value={idx}
         max={max}
-        rotation={-136 + (game || lab ? idx / max : ((scan?.f ?? station.freq) - 88) / 20) * 272}
+        rotation={
+          -136 + (game || lab || patchMax ? idx / max : ((scan?.f ?? station.freq) - 88) / 20) * 272
+        }
         sweep={
-          game || lab
+          game || lab || patchMax
             ? null
             : (delta) => {
                 const at = Math.min(stations.length - 1, Math.max(0, idx + delta))
@@ -158,7 +159,7 @@ export function Controls({
         }
         release={release}
         change={turn}
-        press={game ? check : () => turn(1)}
+        press={game || patchMax ? check : () => turn(1)}
       />
     </div>
   )

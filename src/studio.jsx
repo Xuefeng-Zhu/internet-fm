@@ -1,3 +1,4 @@
+import { ProgramPreview } from './Lab.jsx'
 import { RecordingDeck } from './RecordingDeck.jsx'
 import React, { useState, useEffect, useRef } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
@@ -46,7 +47,7 @@ export function Trace({ steps, busy }) {
 }
 export function Share({ s }) {
   const [note, notify] = useState('')
-  const id = s.tape || (extras[s.id] ? s.id : null)
+  const id = s.tape || (extras[s.id] || s.id === 'pendulum' ? s.id : null)
   const url = location.origin + '/?tape=' + id
   async function copy() {
     try {
@@ -148,6 +149,7 @@ export function Secrets({ available, select, found }) {
   )
 }
 export function Live({ config, busy, setBusy, complete, custom }) {
+  const [program, showProgram] = useState('')
   const [channel, setChannel] = useState('')
   const [steps, trace] = useState([]),
     [error, fail] = useState(''),
@@ -160,17 +162,29 @@ export function Live({ config, busy, setBusy, complete, custom }) {
     if (busy) return
     if (existing) return complete(existing)
     setChannel(d.name)
+    showProgram('')
     setBusy(true)
     fail('')
     trace([])
     try {
-      complete(await build(config, 'live', d.id, { report: (p) => trace((a) => [...a, p]) }))
+      complete(
+        await build(config, 'live', d.id, {
+          onProgram: showProgram,
+          report: (p) => trace((a) => [...a, p]),
+        }),
+      )
     } catch (e) {
       fail(e.message)
     } finally {
       setBusy(false)
     }
   }
+  if (busy && program)
+    return (
+      <ProgramPreview code={program} title={channel}>
+        <p role="status">{steps.at(-1)?.label}</p>
+      </ProgramPreview>
+    )
   if (busy)
     return (
       <RecordingDeck title={channel} steps={steps}>
@@ -251,25 +265,30 @@ function Reply({ answer, s, resume }) {
           </button>
         ))}
       </div>
-      <div className="reply">
-        <Display
-          compact
-          s={{ ...answer, freq: s.freq }}
-          mode={mode}
-          value={value}
-          choose={choose}
-          open={mode === 'read' ? resume : navigate}
-          check={() =>
-            setResult(answer.game.answer === value ? 'Signal received!' : 'Listen again for the clue.')
-          }
-          showCode={() => document.querySelector('.trace')?.scrollIntoView()}
-        />
-      </div>
+      {mode === 'explore' && answer.lang ? (
+        <ProgramPreview code={answer.lang} title={answer.title} />
+      ) : (
+        <div className="reply">
+          <Display
+            compact
+            s={{ ...answer, freq: s.freq }}
+            mode={mode}
+            value={value}
+            choose={choose}
+            open={mode === 'read' ? resume : navigate}
+            check={() =>
+              setResult(answer.game.answer === value ? 'Signal received!' : 'Listen again for the clue.')
+            }
+            showCode={() => document.querySelector('.trace')?.scrollIntoView()}
+          />
+        </div>
+      )}
       {result && <p role="status">{result}</p>}
     </>
   )
 }
-export function Ask({ config, busy, setBusy, s, initial, resume, volume }) {
+export function Ask({ config, busy, setBusy, s, initial, resume, volume, previous, apply }) {
+  const [program, showProgram] = useState('')
   const [q, edit] = useState(initial),
     [steps, trace] = useState([]),
     [error, fail] = useState(''),
@@ -311,11 +330,14 @@ export function Ask({ config, busy, setBusy, s, initial, resume, volume }) {
     if (!q.trim() || busy) return
     setBusy(true)
     trace([])
+    showProgram('')
     fail('')
     try {
       const topic = (q.trim() + ' | ' + s.title + ' ' + s.script).slice(0, 245)
       const a = await build(config, 'ask', topic, {
         host: hostFor(s),
+        onProgram: showProgram,
+        previous,
         report: (p) => trace((v) => [...v, p]),
       })
       setSrc(URL.createObjectURL(await loadRecording(a.audio)))
@@ -326,6 +348,12 @@ export function Ask({ config, busy, setBusy, s, initial, resume, volume }) {
       setBusy(false)
     }
   }
+  if (busy && program)
+    return (
+      <ProgramPreview code={program} title="Host response">
+        <p role="status">{steps.at(-1)?.label}</p>
+      </ProgramPreview>
+    )
   return (
     <>
       {answer ? (
@@ -334,6 +362,11 @@ export function Ask({ config, busy, setBusy, s, initial, resume, volume }) {
             {hostFor(s)} · {answer.title}
           </h3>
           <audio controls autoPlay ref={audio} src={src} />
+          {answer.lang && (
+            <button className="action" onClick={() => apply(answer.lang, q)}>
+              Use this AI screen
+            </button>
+          )}
           <Reply {...{ answer, s, resume }} />
           <button className="action" onClick={resume}>
             ▶ Resume {s.title}
@@ -343,7 +376,7 @@ export function Ask({ config, busy, setBusy, s, initial, resume, volume }) {
         <form onSubmit={send}>
           <p>
             {hostFor(s)} is holding your place in {s.title}. Your question and a short story excerpt go
-            to Monid for research and narration.
+            to Monid along with the current program for research and narration.
           </p>
           <label>
             Listener question

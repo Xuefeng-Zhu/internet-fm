@@ -141,14 +141,14 @@ export function Instrument({ s, value, choose, open }) {
     </>
   )
 }
-export function Hold({ s, ask, resume, showCode }) {
+export function Hold({ s, ask, resume, showCode, redesign }) {
   return (
     <>
       <div className="dialHeading">Broadcast on hold</div>
       <h2>{s.title}</h2>
       <div className="holdKeys">
         <button onClick={showCode}>Evidence ↗</button>
-        <button onClick={() => ask('Tell me more about this story.')}>Go deeper</button>
+        <button onClick={redesign}>Change screen</button>
         <button onClick={() => ask('')}>Ask the host</button>
       </div>
       <button className="continue" onClick={resume}>

@@ -1,0 +1,443 @@
+.inspect-key[aria-pressed='true'] {
+  color: #ae3917;
+}
+main.transparent {
+  display: grid;
+  grid-template-columns: minmax(0, 35fr) minmax(0, 65fr);
+  column-gap: 3vw;
+  max-width: 1900px;
+  margin: auto;
+  padding-left: 3vw;
+  padding-right: 3vw;
+  align-content: center;
+  align-items: center;
+}
+.transparent .device {
+  width: min(100%, 110vh);
+  justify-self: center;
+}
+.transparent .guide {
+  grid-column: 2;
+  justify-content: center;
+  justify-self: center;
+  white-space: nowrap;
+  font-size: clamp(12px, 1vw, 18px);
+}
+.lang-view {
+  background: #18272a;
+  color: #edecd7;
+  border: 1px solid #314347;
+  border-radius: 20px;
+  padding: clamp(16px, 1.6vw, 29px);
+  box-shadow:
+    inset 0 2px 1px #f3f3ff26,
+    0 18px 32px #17181725;
+  min-width: 0;
+  width: 100%;
+  text-align: left;
+}
+.lang-head,
+.binding,
+.lang-actions,
+.versions button {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.lang-head {
+  font: clamp(14px, 1.15vw, 20px) var(--mono);
+  color: #91f0d2;
+}
+.lang-head small {
+  color: #ffc874;
+  letter-spacing: 0.09em;
+  margin-left: auto;
+  font-size: 0.72em;
+}
+.lang-view h3 {
+  font-size: clamp(21px, 1.65vw, 30px);
+  letter-spacing: -0.045em;
+  margin: 0.8em 0 0.5em;
+}
+.lang-view pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.52;
+  font: clamp(12px, 0.96vw, 18px)/1.53 var(--mono);
+  background: #111c1f;
+  color: #e8ebe2;
+  max-height: 45vh;
+  padding: 1em;
+  margin: 0.9em 0;
+  user-select: text;
+}
+.lang-line {
+  display: block;
+  margin-bottom: 0.62em;
+}
+.lang-line:last-child {
+  margin: 0;
+}
+.lang-line b {
+  color: #ffb564;
+  font-weight: 500;
+}
+.lang-view > small {
+  display: block;
+  color: #b0c2bc;
+  line-height: 1.35;
+  font-size: clamp(12px, 0.86vw, 16px);
+  overflow-wrap: anywhere;
+}
+.binding {
+  font: clamp(13px, 1vw, 18px) var(--mono);
+  color: #78e6c5;
+  margin: 0 0 0.85em;
+}
+.binding span {
+  color: #fff1c7;
+  overflow-wrap: anywhere;
+}
+.lang-actions {
+  flex-wrap: wrap;
+  margin: 15px 0;
+}
+.lang-actions button {
+  border: 1px solid #94ab9e80;
+  color: #fff6d6;
+  padding: 0.56em 0.9em;
+  border-radius: 99px;
+  font-weight: 600;
+  font-size: clamp(13px, 1vw, 17px);
+}
+.lang-actions button:first-child,
+.lang-actions button:hover {
+  background: #ffbb6e;
+  color: #231e19;
+}
+.versions {
+  display: grid;
+  gap: 8px;
+}
+.versions button {
+  padding: 0.65em 1em;
+  border-radius: 8px;
+  background: #e8e4d9;
+  justify-content: space-between;
+  text-align: left;
+}
+.lab-screen {
+  container-type: inline-size;
+  background: linear-gradient(130deg, #182438, #10282d);
+  color: #fff7db;
+}
+.screen.lab-screen:before {
+  background:
+    radial-gradient(ellipse at 20% 20%, #35466177, transparent 75%),
+    repeating-linear-gradient(90deg, #98f5ec08 0 1px, transparent 1px 5%);
+}
+.lab-screen .generated {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  gap: 1.4cqw 3.5cqw;
+  padding: 3.2cqw 4cqw;
+  font: 500 2.7cqw/1.2 var(--mono);
+}
+.lab-screen .back {
+  top: 1.4cqw;
+  right: 1.4cqw;
+  font-size: 2.1cqw;
+  padding: 0.7cqw;
+  border-radius: 0.9cqw;
+}
+.lab-input,
+.lab-visual {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  grid-row: 1;
+}
+.lab-input {
+  grid-column: 1;
+}
+.lab-visual {
+  grid-column: 2;
+}
+.lab-input > div:first-child,
+.lab-visual > div:first-child {
+  display: grid;
+  gap: 0.6cqw;
+  min-width: 0;
+}
+.lab-visual > div:first-child {
+  padding-right: 3cqw;
+}
+.lab-input span,
+.lab-visual span {
+  font-size: 2.65cqw;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #93e9dc;
+}
+.lab-input strong,
+.lab-visual strong {
+  font:
+    700 3.75cqw/1.05 'DM Sans Variable',
+    sans-serif;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #ffdc8d;
+  letter-spacing: -0.03em;
+}
+.lab-visual svg {
+  width: 100%;
+  height: auto;
+  flex: 1;
+  min-height: 0;
+}
+.lab-visual circle,
+.lab-visual rect {
+  transition: all 0.22s ease-out;
+}
+.lab-input input {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  accent-color: #ffbc69;
+  cursor: ew-resize;
+}
+.lab-ticks {
+  display: flex;
+  align-items: center;
+  gap: 0.5cqw;
+  justify-content: space-between;
+}
+.lab-screen .lab-ticks button {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  min-width: 0;
+  font: 2.25cqw var(--mono);
+  padding: 0.75cqw 0.9cqw;
+  border-radius: 1cqw;
+}
+.lab-screen .lab-ticks button[aria-pressed='true'] {
+  background: #92f1db;
+  color: #141e2c;
+}
+.lab-note,
+.lab-goal {
+  grid-column: 1/-1;
+}
+.lab-note {
+  grid-row: 2;
+  color: #bdcfcb;
+  font-size: 2.55cqw;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.lab-goal {
+  grid-row: 3;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px solid #ffffff45;
+  padding-top: 1.5cqw;
+  gap: 2cqw;
+  font:
+    600 2.95cqw/1.12 'DM Sans Variable',
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+.lab-screen .lab-goal button {
+  font-size: 2.75cqw;
+  min-width: 13cqw;
+  min-height: 5.5cqw;
+  padding: 0.7cqw 1.4cqw;
+  border-radius: 1cqw;
+  background: #ffbb6e;
+  color: #1d2732;
+}
+dialog:has(.program-preview) {
+  width: min(1160px, 95vw);
+}
+.program-preview {
+  display: grid;
+  grid-template-columns: 1fr 1.1fr;
+  align-items: center;
+  gap: 20px;
+}
+.lab-mini {
+  container-type: inline-size;
+  min-width: 0;
+}
+.lab-mini .screen {
+  height: 54cqw;
+  border-radius: 2cqw;
+}
+.lab-mini .screen input {
+  background: transparent;
+  border: 0;
+}
+.program-preview .lang-view {
+  padding: 20px;
+}
+.program-preview pre {
+  font-size: 14px;
+}
+@media (max-width: 1150px) {
+  .transparent .guide span:nth-child(3) {
+    display: none;
+  }
+  nav {
+    gap: 16px;
+  }
+  .transparent .guide {
+    gap: 12px;
+  }
+}
+@media (max-width: 980px) {
+  main.transparent {
+    display: flex;
+    flex-direction: column;
+    padding-left: 4vw;
+    padding-right: 4vw;
+  }
+  .transparent .device {
+    width: min(91vw, 780px);
+    order: 1;
+  }
+  .transparent .guide {
+    order: 2;
+    margin: 26px 0;
+  }
+  .transparent .lang-view {
+    order: 3;
+    max-width: 780px;
+  }
+  .program-preview {
+    grid-template-columns: 1fr;
+  }
+  .lab-mini {
+    grid-row: 1;
+  }
+  .program-preview .lang-view {
+    grid-row: 2;
+  }
+}
+@media (max-width: 860px) {
+  nav button span {
+    display: none;
+  }
+  nav .create {
+    padding: 9px;
+  }
+}
+@media (max-width: 670px) and (orientation: portrait) {
+  .transparent .device {
+    width: min(91vw, 470px);
+  }
+  .transparent .lang-view {
+    max-width: 470px;
+  }
+  .lab-screen .generated {
+    padding: 4.5cqw 4cqw;
+    gap: 2cqw 3cqw;
+  }
+  .lab-input strong,
+  .lab-visual strong {
+    font-size: 4.6cqw;
+  }
+  .lab-input span,
+  .lab-visual span,
+  .lab-note,
+  .lab-screen .lab-ticks button {
+    font-size: 3cqw;
+  }
+  .lab-goal {
+    font-size: 3.6cqw;
+  }
+  .lab-screen .lab-goal button {
+    font-size: 3.3cqw;
+    min-height: 7cqw;
+  }
+  .lab-screen .back {
+    font-size: 3cqw;
+  }
+  nav {
+    gap: clamp(10px, 3.4vw, 19px);
+  }
+  .wordmark {
+    font-size: clamp(15px, 5vw, 22px);
+  }
+  .wordmark img {
+    width: 23px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lab-visual * {
+    transition: none !important;
+  }
+}
+.lang-line mark {
+  color: #111c1f;
+  background: #88ebcf;
+  border-radius: 3px;
+  box-shadow: 0 0 0 2px #88ebcf;
+}
+.lang-line {
+  white-space: pre-wrap;
+  display: inline;
+}
+.lang-line:after {
+  content: '';
+  display: block;
+  height: 0.38em;
+}
+.generated:has(.lab-visual ~ .lab-visual) {
+  grid-template-columns: 1fr 1fr 1fr;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 2cqw;
+}
+.generated:has(.lab-visual ~ .lab-visual) .lab-visual:last-of-type,
+.generated .lab-visual ~ .lab-visual {
+  grid-column: 3;
+}
+.generated:not(:has(.lab-note)) .lab-goal {
+  grid-row: 2;
+}
+.lab-screen .lab-goal button {
+  white-space: nowrap;
+}
+.lab-screen .lab-visual strong {
+  font-size: 3.55cqw;
+}
+.wordmark {
+  white-space: nowrap;
+}
+@media (max-width: 670px) and (orientation: portrait) {
+  header nav {
+    gap: clamp(6px, 3vw, 14px);
+  }
+  header nav button {
+    padding: 0;
+  }
+  header .wordmark {
+    gap: 4px;
+    font-size: clamp(15px, 4.8vw, 22px);
+  }
+  header nav .create {
+    padding: 7px;
+  }
+  .lab-screen .lab-visual strong {
+    font-size: 4.2cqw;
+  }
+}

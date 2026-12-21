@@ -96,21 +96,27 @@ function Scope() {
   )
 }
 function SoftKeys() {
-  const { open, s } = useAir()
+  const { open, s, hasProgram } = useAir()
   return (
     <div className="soft">
-      <button className="labKey" onClick={() => open('explore')}>
-        {{
-          sea: 'Sonar',
-          tokyo: 'Clock',
-          alps: 'Ride',
-          market: 'Mix',
-          gate: 'Tides',
-          aurora: 'Sky',
-          space: 'Focus',
-          volcano: 'Pressure',
-          history: 'Rewind',
-        }[s.scene] || 'Explore'}
+      <button
+        aria-label={hasProgram ? 'AI screen' : undefined}
+        className="labKey"
+        onClick={() => open('explore')}
+      >
+        {hasProgram
+          ? 'AI screen'
+          : {
+              sea: 'Sonar',
+              tokyo: 'Clock',
+              alps: 'Ride',
+              market: 'Mix',
+              gate: 'Tides',
+              aurora: 'Sky',
+              space: 'Focus',
+              volcano: 'Pressure',
+              history: 'Rewind',
+            }[s.scene] || 'Explore'}
       </button>
       <button onClick={() => open('read')}>
         <BookOpen />

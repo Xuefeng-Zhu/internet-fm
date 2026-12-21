@@ -43,6 +43,9 @@ async function produce(p, method, action) {
   return show
 }
 const playing = async (p) => {
+  await p.locator('.lab-screen, .status:has-text("ON AIR")').first().waitFor()
+  if (await p.locator('.lab-screen').count()) await click(p, 'Back to station')
+
   await p.locator('.status').filter({ hasText: 'ON AIR' }).waitFor()
   await p.waitForFunction(() => parseFloat(document.querySelector('.progress i').style.width) > 2)
 }
@@ -54,7 +57,11 @@ async function share(p, show) {
   await p.locator('.sleeve img').evaluate((el) => el.decode())
   console.log('Shared', link, show.sleeve)
   const receiver = await page(link)
-  await receiver.getByRole('heading', { name: show.title, exact: true }).waitFor()
+  if (show.lang) {
+    await receiver.locator('.lab-screen').waitFor()
+    await click(receiver, 'Back to station')
+  }
+  await receiver.locator('h1').filter({ hasText: show.title }).waitFor()
   await click(receiver, 'Play')
   await playing(receiver)
   await receiver.locator('.soft button').last().click()

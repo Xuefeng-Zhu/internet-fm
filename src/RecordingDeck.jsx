@@ -2,6 +2,9 @@ import React, { useEffect, useState } from 'react'
 import './deck.css'
 
 const stageNames = {
+  design: 'Designing the screen',
+  validated: 'OpenUI program ready',
+  invalid: 'Checking bindings',
   inspect: 'Checking the studio',
   search: 'Finding sources',
   write: 'Writing the show',

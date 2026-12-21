@@ -1,0 +1,108 @@
+{
+  "title": "Pendulum Resonance",
+  "instrument": "NightClock",
+  "script": "Field notes from the resonance chamber. A simple pendulum swings through the quiet air. On Earth, a one meter string completes one full oscillation in about 2.0 seconds, regardless of the bob's mass. Turn your dial to explore more frequencies tonight.",
+  "source": "scisim.org",
+  "game": {
+    "type": "Choice",
+    "question": "What is the period of a 1m pendulum on Earth?",
+    "choices": [
+      "1.0s",
+      "2.0 seconds",
+      "4.0s"
+    ],
+    "answer": 1
+  },
+  "url": "https://scisim.org/sims/physics/06_simple_pendulum",
+  "excerpt": "🖱️ Drag the bob (mouse or finger) to set the starting angle. A  after T or f means the formula value, shown until a period has been measured.\n\nScore: 0 / 0\n\nA pendulum’s period, the time for one full swing there and back, depends only on the length of the string and the strength of gravity. On Earth a 1 m pendulum takes about 2.0 s; a string 4 times longer takes twice as long. The mass does not change it, and the size of a small swing hardly matters. [...] Try a real number: a 1 m string on Earth (g = 9.81 m/s²) gives T = 2π√(1/9.81) ≈ 2.0 s, about one second to swing out and one to swing back. Notice ",
+  "origin": "Saved Monid broadcast · Tavily + Gemini · OpenUI Lang",
+  "scene": "tokyo",
+  "lang": "root = Panel([dial, view, tip, goal])\ndial = Slider(\"String length\", \"m\", [0.25, 1.0, 4.0])\nview = Gauge(\"Pendulum period\", \"s\", [1.0, 2.0, 4.0])\ntip = Notes([\"Short model swing\", \"Near 2.0 s benchmark\", \"Double period model\"])\ngoal = Target(\"Tune to 1.0 m length for ~2.0 s\", 1)",
+  "receipts": [
+    {
+      "provider": "tavily",
+      "cost": 0.008
+    },
+    {
+      "provider": "litescrape",
+      "cost": 0.00015
+    },
+    {
+      "provider": "litescrape",
+      "cost": 0.00015
+    },
+    {
+      "provider": "litescrape",
+      "cost": 0.00015
+    }
+  ],
+  "host": "Luna",
+  "recording": {
+    "provider": "MiniMax via Monid",
+    "model": "speech-2.8-turbo",
+    "voice": "English_Graceful_Lady",
+    "cost": 0.01506,
+    "ms": 20916
+  },
+  "trace": [
+    {
+      "step": "inspect",
+      "label": "Check tool prices",
+      "ms": 1
+    },
+    {
+      "step": "search",
+      "label": "Tavily · Earth pendulum period vs string length at small angles. Use me",
+      "ms": 618
+    },
+    {
+      "step": "write",
+      "label": "Gemini · 4 sources · scisim.org",
+      "cost": 0.008,
+      "ms": 6229
+    },
+    {
+      "step": "program",
+      "label": "OpenUI · validate the challenge",
+      "cost": 0.00015,
+      "ms": 19269
+    },
+    {
+      "step": "design",
+      "label": "Gemini · writing OpenUI Lang",
+      "ms": 19603
+    },
+    {
+      "step": "invalid",
+      "label": "Checking the component bindings",
+      "cost": 0.00015,
+      "ms": 46402
+    },
+    {
+      "step": "validated",
+      "label": "OpenUI · Gauge · 3 positions",
+      "cost": 0.00015,
+      "ms": 63692
+    },
+    {
+      "step": "voice",
+      "label": "MiniMax · Luna is recording",
+      "ms": 63693
+    },
+    {
+      "step": "voiceDone",
+      "label": "Luna · 20.9 seconds",
+      "cost": 0.01506,
+      "ms": 72047
+    }
+  ],
+  "topic": "Earth pendulum period vs string length at small angles. Use meters and seconds.",
+  "audio": "/audio/pendulum.mp3",
+  "freq": 92.7,
+  "id": "pendulum",
+  "art": {
+    "provider": "MiniMax image-01",
+    "cost": 0.0035
+  },
+  "sleeve": "/sleeves/pendulum.jpg"
+}

@@ -65,7 +65,7 @@ export function makeServer({ generate = produce, enabled = !!key } = {}) {
         let body = ''
         for await (const chunk of req) {
           body += chunk
-          if (body.length > 3500) return send(413, {})
+          if (body.length > 6500) return send(413, {})
         }
         try {
           req.body = JSON.parse(body)

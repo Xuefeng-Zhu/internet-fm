@@ -1,6 +1,11 @@
 import { saveRecording } from './recordings.js'
 
-export async function build(config, method, topic, { host, share = false, report = () => {} } = {}) {
+export async function build(
+  config,
+  method,
+  topic,
+  { host, share = false, report = () => {}, onProgram = () => {}, context, previous } = {},
+) {
   const r = await fetch('/api/' + method, {
     method: 'POST',
     headers: {
@@ -8,7 +13,7 @@ export async function build(config, method, topic, { host, share = false, report
       'content-type': 'application/json',
       'x-radio': config.hosted ? 'create' : config.token,
     },
-    body: JSON.stringify({ topic, host, share, estimate: config.estimates[method] }),
+    body: JSON.stringify({ topic, host, share, context, previous, estimate: config.estimates[method] }),
   })
   if (!r.ok) {
     const info = await r.json().catch(() => null)
@@ -26,6 +31,7 @@ export async function build(config, method, topic, { host, share = false, report
       if (!line.trim()) continue
       const item = JSON.parse(line)
       if (item.error) throw Error(item.error)
+      if (item.lang) onProgram(item.lang)
       if (item.point) report(item.point)
       if (item.show) return saveRecording(item.show)
     }

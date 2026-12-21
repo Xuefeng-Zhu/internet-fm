@@ -1,4 +1,4 @@
-import { broadcast, estimate, wiki } from './live.js'
+import { broadcast, estimate, wiki, panelFor, panelEstimate } from './live.js'
 import { estimateVoice, inspectVoice, synthesize } from './speech.js'
 import { fromArticle } from '../src/program.js'
 
@@ -6,11 +6,12 @@ import { desks, hosts, hostsByScene } from '../src/band.js'
 import { artCost } from './art.js'
 export const estimates = {
   artwork: artCost,
+  redesign: panelEstimate,
   live: estimate + estimateVoice(' '.repeat(450)),
   ask: estimate + estimateVoice(' '.repeat(450)),
   monid: estimate + estimateVoice(' '.repeat(450)),
-  wiki: estimateVoice(' '.repeat(480)),
-  clip: estimateVoice(' '.repeat(520)),
+  wiki: panelEstimate + estimateVoice(' '.repeat(480)),
+  clip: panelEstimate + estimateVoice(' '.repeat(520)),
 }
 
 export function parseTopic(method, body) {
@@ -18,7 +19,11 @@ export function parseTopic(method, body) {
     return null
   const topic = typeof body.topic === 'string' && body.topic.trim()
   if (method === 'live' && !desks.some((d) => d.id === topic)) return null
-  if (!topic || topic.length > (method === 'clip' ? 520 : method === 'ask' ? 245 : 80)) return null
+  if (
+    !topic ||
+    topic.length > (method === 'clip' ? 520 : method === 'ask' ? 245 : method === 'redesign' ? 160 : 80)
+  )
+    return null
   if (method === 'clip') {
     try {
       fromArticle(topic)
@@ -37,6 +42,11 @@ export async function prepare(method, topic) {
 
 export async function record(topic, local, onId, options = {}) {
   const station = local || (await broadcast(topic, undefined, options))
+  if (local) {
+    const panel = await panelFor({ script: station.script }, options)
+    station.lang = panel.lang
+    station.receipts = panel.receipts
+  }
   const host = options.host || hostsByScene[station.scene] || 'Echo'
   options.report?.('voice', 'MiniMax · ' + host + ' is recording')
   const { bytes, receipt } = await synthesize(station.script, hosts[host].voice, { onId })

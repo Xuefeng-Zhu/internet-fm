@@ -2,7 +2,7 @@ import { get, put, BlobPreconditionFailedError } from '@vercel/blob'
 import { randomUUID, createHash } from 'node:crypto'
 import { setTimeout as sleep } from 'node:timers/promises'
 
-export const limits = { site: 30, visitor: 4 }
+export const limits = { site: 30, visitor: 4, redesign: 2 }
 const store = {
   async load(path) {
     const file = await get(path, { access: 'private', useCache: false })
@@ -44,10 +44,18 @@ export async function reserve(ip, method, topic, db = store, now = Date.now()) {
     const request = hash(ip, method, topic)
     if (data.attempts.length >= limits.site) return 'daily'
     if (method === 'live' && data.attempts.some((x) => x.channel === topic)) return 'busy'
-    const own = data.attempts.filter((x) => x.visitor === visitor)
+    const edit = method === 'redesign'
+    const own = data.attempts.filter((x) => x.visitor === visitor && !!x.edit === edit)
+    if (edit && own.length >= limits.redesign) return 'edits'
     if (own.length >= limits.visitor) return 'visitor'
     if (own.some((x) => x.request === request && now - x.at < 240000)) return 'duplicate'
-    data.attempts.push({ visitor, request, at: now, ...(method === 'live' ? { channel: topic } : {}) })
+    data.attempts.push({
+      visitor,
+      request,
+      at: now,
+      ...(edit ? { edit: true } : {}),
+      ...(method === 'live' ? { channel: topic } : {}),
+    })
     if (await db.save(path, data, current?.etag)) return 'ok'
     await sleep(40 + i * 75)
   }

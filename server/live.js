@@ -1,3 +1,4 @@
+import { generatePanel } from './panel.js'
 import { hosts, channelQuery } from '../src/band.js'
 import { key } from './account.js'
 import { isDeepStrictEqual } from 'node:util'
@@ -7,7 +8,8 @@ import { fromArticle, selectScene, instruments } from '../src/program.js'
 
 const search = { provider: 'tavily', endpoint: '/search', cost: 0.008 }
 const compose = { provider: 'litescrape', endpoint: '/google/gemini', cost: 0.00015 }
-export const estimate = 0.00815
+export const panelEstimate = compose.cost * 2
+export const estimate = 0.00815 + panelEstimate
 const text = (n) =>
   z
     .string()
@@ -133,7 +135,20 @@ export function decodeShow(raw, sources, { question, report = () => {} } = {}) {
   throw Error('Invalid broadcast')
 }
 
-export async function broadcast(topic, request = api, { desk, host, question, report = () => {} } = {}) {
+export async function panelFor(data, options = {}, request = api) {
+  await inspect(compose, await request('inspect', identity(compose)))
+  return generatePanel(
+    data,
+    (prompt) => run(compose, { queryParams: { prompt } }, request),
+    options.report,
+    options.publish,
+  )
+}
+export async function broadcast(
+  topic,
+  request = api,
+  { desk, host, question, report = () => {}, publish, previous } = {},
+) {
   const now = new Date()
   const query = desk ? channelQuery(desk, now) : topic
   report('inspect', 'Check tool prices')
@@ -192,6 +207,12 @@ export async function broadcast(topic, request = api, { desk, host, question, re
   const o = b.output
   const raw = o.text ?? o.response ?? o.answer ?? o.result ?? o
   const d = decodeShow(raw, sources, { question, report })
+  const panel = await panelFor(
+    { topic: query, question, script: d.script, source: sources[d.source].excerpt, previous },
+    { report, publish },
+    request,
+  )
+  if (!panel.lang) report('fallback', 'Using the standard station display')
   return {
     ...d,
     ...sources[d.source],
@@ -205,7 +226,8 @@ export async function broadcast(topic, request = api, { desk, host, question, re
     ...(desk
       ? { desk: desk.id, edition: now.toISOString(), window: desk.window, channel: desk.name }
       : {}),
-    receipts: [a.receipt, b.receipt],
+    lang: panel.lang,
+    receipts: [a.receipt, b.receipt, ...panel.receipts],
   }
 }
 export async function wiki(title) {

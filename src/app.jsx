@@ -1,3 +1,7 @@
+import { Lab, LangView, ProgramPreview, ChangeScreen } from './Lab.jsx'
+import { validatePanel } from './panel.js'
+import demo from './pendulum.json'
+import { CodeXml } from 'lucide-react'
 import { RecordingDeck } from './RecordingDeck.jsx'
 import { saveRecording, topicId } from './recordings.js'
 import React, { useState, useEffect, useRef } from 'react'
@@ -67,6 +71,7 @@ function Modal({ name, close, children, busy }) {
   )
 }
 function Create({ config, complete, busy, setBusy, custom }) {
+  const [program, showProgram] = useState('')
   const [publish, setPublish] = useState(true),
     [steps, trace] = useState([]),
     [host, setHost] = useState('')
@@ -79,16 +84,18 @@ function Create({ config, complete, busy, setBusy, custom }) {
     e.preventDefault()
     if (busy || !text.trim()) return
     setBusy(true)
+    showProgram('')
     setError('')
     try {
       if (clip) fromArticle(text)
       trace([])
-      const requestId = await topicId([method, host, publish], text)
+      const requestId = await topicId(['lang', method, host, publish], text)
       const saved = custom.find((s) => s.requestId === requestId && !(s.expires < Date.now()))
       if (saved) return complete(saved)
       const data = await build(config, method, text.trim(), {
         host,
         share: publish,
+        onProgram: showProgram,
         report: (p) => trace((a) => [...a, p]),
       })
       complete({ ...data, requestId })
@@ -98,6 +105,12 @@ function Create({ config, complete, busy, setBusy, custom }) {
       setBusy(false)
     }
   }
+  if (busy && program)
+    return (
+      <ProgramPreview code={program} title="Generated screen">
+        <p role="status">{steps.at(-1)?.label}</p>
+      </ProgramPreview>
+    )
   if (busy)
     return (
       <RecordingDeck title={clip ? 'Listener story' : text.trim()} steps={steps}>
@@ -131,10 +144,10 @@ function Create({ config, complete, busy, setBusy, custom }) {
       </div>
       <p>
         {clip
-          ? 'Paste a short English story. Monid will receive the text for narration. Use only public material.'
+          ? 'Paste a short English story. Monid receives the text for narration and screen design. Use only public material.'
           : paid
-            ? 'Tavily finds sources and Gemini writes a short show and a dial challenge through Monid. Only use public topics.'
-            : 'Tune an English Wikipedia article into a listening game. Monid will receive the excerpt for narration.'}
+            ? 'Gemini writes the show and designs a playable OpenUI screen using web sources through Monid. Only use public topics.'
+            : 'Tune an English Wikipedia article into a listening game. Monid receives the excerpt for narration and screen design.'}
       </p>
       <label>
         {clip ? 'Story' : paid ? 'Topic' : 'Article title'}
@@ -262,7 +275,7 @@ function Collection({ stations, tapes, only, select }) {
     </div>
   )
 }
-function InfoPanel({ s }) {
+function InfoPanel({ s, lang }) {
   return (
     <>
       <h3>{s.title}</h3>
@@ -289,12 +302,14 @@ function InfoPanel({ s }) {
             ? 'Secret frequency · saved broadcast'
             : s.mystery
               ? 'Hidden broadcast'
-              : s.tape
-                ? 'Archived broadcast'
-                : 'Custom broadcast · saved locally'}
+              : s.id === demo.id
+                ? 'AI example · saved broadcast'
+                : s.tape
+                  ? 'Archived broadcast'
+                  : 'Custom broadcast · saved locally'}
       </p>
-      {s.receipts?.map((x) => (
-        <p key={x.provider}>
+      {s.receipts?.map((x, i) => (
+        <p key={x.provider + i}>
           {x.provider} · {x.cost === null ? 'See Monid for cost' : '$' + x.cost}
           {x.id && (
             <>
@@ -314,7 +329,12 @@ function InfoPanel({ s }) {
         <p>MiniMax image-01 · sleeve · ${(s.art || extras[s.id].art).cost?.toFixed(5)}</p>
       )}
       <h3>OpenUI Lang</h3>
-      <pre>{['listen', 'explore', 'hold', 'game', 'result'].map((m) => compile(s, m)).join('\n\n')}</pre>
+      {lang && <pre>{lang}</pre>}
+      <pre>
+        {['listen', ...(lang ? [] : ['explore']), 'hold', 'game', 'result']
+          .map((m) => compile(s, m))
+          .join('\n\n')}
+      </pre>
       <p>
         Turn the tuning knob or use the arrow keys. Press play to listen. The same knob controls the
         challenge after each story.
@@ -326,6 +346,9 @@ function App() {
   const [custom, addCustom] = useLocal('ifm:stations:1'),
     [tapes, save] = useLocal('ifm:tapes:1')
   const [found, discover] = useLocal('ifm:signals:1')
+  const [revisions, revise] = useLocal('ifm:revisions:1')
+  const [transparent, inspect] = useState(false)
+  const [feedback, respond] = useState('')
   const [hour, setHour] = useState(new Date().getHours())
   const [scan, setScan] = useState(null),
     [question, setQuestion] = useState('')
@@ -335,6 +358,7 @@ function App() {
   const unlocked = tapes.length > 0 || found.includes('aurora')
   const collection = [
     ...presets,
+    ...(found.includes(demo.id) ? [demo] : []),
     ...custom,
     ...(unlocked ? [bonus] : []),
     ...mysteries.filter((m) => found.includes(m.id)),
@@ -342,6 +366,10 @@ function App() {
   const [s, setS] = useState(presets[0]),
     [mode, setMode] = useState('listen'),
     [value, setValue] = useState(0)
+  const edits = revisions.filter((x) => x.id === s.id)
+  const lang = edits[0]?.lang || s.lang
+  const detail = React.useMemo(() => (lang ? validatePanel(lang) : null), [lang])
+  const patch = mode === 'patch' && !!detail
   const [modal, setModal] = useState(''),
     [volume, setVolume] = useState(74),
     [busy, setBusy] = useState(false)
@@ -360,7 +388,7 @@ function App() {
     )
     .sort((a, b) => a.freq - b.freq)
   const exploring = useRef(false)
-  exploring.current = mode === 'explore'
+  exploring.current = mode === 'explore' || !!patch
   const engine = useRef()
   if (!engine.current)
     engine.current = player(
@@ -386,7 +414,7 @@ function App() {
     const timer = setInterval(() => setHour(new Date().getHours()), 15000)
     const incoming = new URLSearchParams(location.search).get('tape')
     if (incoming) {
-      const shared = [...collection, bonus, ...mysteries].find(
+      const shared = [...collection, demo, bonus, ...mysteries].find(
         (m) => m.id === incoming || m.tape === incoming,
       )
       if (shared) select(shared, false)
@@ -420,12 +448,16 @@ function App() {
   }, [scan, playing, mode, modal, s, volume, level])
   const noise = (t = false) => clickSound(volume / 100, t)
   function select(next, autoplay = active) {
-    if ((next.mystery || next === bonus) && !found.includes(next.id)) discover([...found, next.id])
+    if ((next.mystery || next === bonus || next === demo) && !found.includes(next.id))
+      discover([...found, next.id])
     radio.stop()
     setError('')
     setS(next)
     setModal('')
-    setMode('listen')
+    const generated = next.lang || revisions.some((x) => x.id === next.id)
+    setMode(generated ? 'patch' : 'listen')
+    if (generated) inspect(true)
+    respond('')
     setValue(0)
     noise(true)
     if (autoplay) radio.play(next)
@@ -465,7 +497,8 @@ function App() {
   }
   function resume() {
     setModal('')
-    setMode('listen')
+    if (detail && value >= detail.values.length) dial(0)
+    setMode(detail ? 'patch' : 'listen')
     if (state === 'paused') radio.resume()
     else if (!active) radio.play(s)
   }
@@ -479,7 +512,30 @@ function App() {
     select(
       stations[(((stations.indexOf(s) + delta) % stations.length) + stations.length) % stations.length],
     )
+  function dial(v) {
+    respond('')
+    setValue(v)
+  }
+  function apply(code, title) {
+    validatePanel(code)
+    revise(
+      [
+        { lang: code, title, id: s.id },
+        ...revisions.filter((x) => x.id !== s.id || x.lang !== code),
+      ].slice(0, 36),
+    )
+    setModal('')
+    setMode('patch')
+    dial(0)
+    inspect(true)
+    if (state === 'paused') radio.resume()
+  }
   function turn(delta) {
+    if (patch) {
+      noise()
+      respond('')
+      return setValue((v) => Math.max(0, Math.min(detail.values.length - 1, v + delta)))
+    }
     if (mode === 'explore') {
       noise()
       return setValue((v) => Math.max(0, Math.min(100, v + delta * 5)))
@@ -492,12 +548,22 @@ function App() {
   const won = s.game.answer === value
   function check() {
     noise()
+    if (patch) {
+      const ok = value === detail.task.answer
+      respond(ok ? 'Signal locked!' : 'Try a different setting')
+      if (ok && !tapes.includes(s.id)) save([...tapes, s.id])
+      return
+    }
     if (won && !tapes.includes(s.id)) save([...tapes, s.id])
     setMode('result')
   }
   function open(view) {
     if (view === 'secret') return select(bonus, true)
     if (view === 'next') return tune(1)
+    if (view === 'explore' && lang) {
+      dial(0)
+      return setMode('patch')
+    }
     if (view === 'explore') setValue(0)
     if (view === 'game') {
       radio.stop()
@@ -509,7 +575,7 @@ function App() {
     noise()
     if (playing) return radio.pause()
     if (state === 'loading') return radio.stop()
-    setMode('listen')
+    if (!patch) setMode('listen')
     setError('')
     if (state === 'paused') radio.resume()
     else radio.play(s)
@@ -546,13 +612,14 @@ function App() {
         onPlay()
       }
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        if (patch && e.target.tagName === 'INPUT') return
         e.preventDefault()
         turn(e.key === 'ArrowLeft' ? -1 : 1)
         if (mode === 'game' && e.target.tagName === 'BUTTON') e.target.blur()
       }
       if (
         e.key === 'Enter' &&
-        mode === 'game' &&
+        (mode === 'game' || patch) &&
         (e.target.tagName !== 'BUTTON' || e.target.closest('.answers'))
       ) {
         e.preventDefault()
@@ -573,6 +640,15 @@ function App() {
           Internet FM
         </div>
         <nav>
+          <button
+            className="inspect-key"
+            aria-label="OpenUI source"
+            aria-pressed={transparent}
+            onClick={() => inspect(!transparent)}
+          >
+            <CodeXml />
+            <span>OpenUI</span>
+          </button>
           <button aria-label="Live channels" className="liveKey" onClick={() => popup('Live channels')}>
             <Radio /> <span>Live</span>
           </button>
@@ -590,7 +666,35 @@ function App() {
           </button>
         </nav>
       </header>
-      <main>
+      <main className={transparent ? 'transparent' : ''}>
+        {transparent && (
+          <LangView
+            title={s.title}
+            generated={!!patch && !scan}
+            code={scan ? compile(s, 'scan') : patch ? lang : compile(s, mode)}
+            index={value}
+            detail={!scan && patch ? detail : null}
+          >
+            {patch && <small>Illustrative model · check the source in Signal info</small>}
+            <div className="lang-actions">
+              {detail && !patch && <button onClick={() => open('explore')}>Show AI screen</button>}
+              {!detail && <button onClick={() => select(demo, true)}>Play AI example</button>}
+              {mode !== 'hold' && <button onClick={() => popup('Change screen')}>Change screen</button>}
+              {edits.length > 0 && (
+                <button
+                  onClick={() => {
+                    revise(revisions.filter((x) => x !== edits[0]))
+                    dial(0)
+                    setMode(edits.length > 1 || s.lang ? 'patch' : 'listen')
+                  }}
+                >
+                  Undo
+                </button>
+              )}
+            </div>
+            {patch && <small>{edits[0]?.title || s.topic || 'Original model output'}</small>}
+          </LangView>
+        )}
         <div className="device">
           <div className="antenna">
             <i />
@@ -620,29 +724,42 @@ function App() {
               </div>
               <div className="unit">
                 <div className="bezel">
-                  <Display
-                    {...{
-                      s,
-                      mode: scan ? 'scan' : mode,
-                      scan,
-                      resume,
-                      ask: (q) => {
-                        setQuestion(q)
-                        popup('Ask the host')
-                      },
-                      share: () => popup('Share tape'),
-                      progress,
-                      playing,
-                      value,
-                      open,
-                      check,
-                      won,
-                      secret: won && tapes.length === 1 && s.id !== bonus.id,
-                    }}
-                    choose={setValue}
-                    replay={onPlay}
-                    showCode={() => popup('Signal info')}
-                  />
+                  {patch && !scan ? (
+                    <Lab
+                      lang={lang}
+                      index={value}
+                      change={dial}
+                      feedback={feedback}
+                      check={check}
+                      back={() => open('listen')}
+                    />
+                  ) : (
+                    <Display
+                      {...{
+                        s,
+                        hasProgram: !!lang,
+                        redesign: () => popup('Change screen'),
+                        mode: scan ? 'scan' : mode,
+                        scan,
+                        resume,
+                        ask: (q) => {
+                          setQuestion(q)
+                          popup('Ask the host')
+                        },
+                        share: () => popup('Share tape'),
+                        progress,
+                        playing,
+                        value,
+                        open,
+                        check,
+                        won,
+                        secret: won && tapes.length === 1 && s.id !== bonus.id,
+                      }}
+                      choose={setValue}
+                      replay={onPlay}
+                      showCode={() => popup('Signal info')}
+                    />
+                  )}
                 </div>
                 <Scale {...{ stations, s, select, scan, preview, release }} />
               </div>
@@ -662,6 +779,7 @@ function App() {
                 mode,
                 check,
                 stations,
+                patchMax: patch ? detail.values.length - 1 : null,
                 value,
               }}
               station={s}
@@ -680,11 +798,11 @@ function App() {
                 <kbd>
                   <ArrowRight />
                 </kbd>
-                {mode === 'game' ? 'Choose' : mode === 'explore' ? 'Explore' : 'Tune'}
+                {patch ? 'Adjust' : mode === 'game' ? 'Choose' : mode === 'explore' ? 'Explore' : 'Tune'}
               </span>
               <span>
-                <kbd>{mode === 'game' ? 'Enter' : 'Space'}</kbd>
-                {mode === 'game' ? 'Lock in' : 'Play / pause'}
+                <kbd>{mode === 'game' || patch ? 'Enter' : 'Space'}</kbd>
+                {mode === 'game' || patch ? 'Lock in' : 'Play / pause'}
               </span>
               <span>
                 <kbd>1–5</kbd>Presets
@@ -716,17 +834,39 @@ function App() {
               <Create {...{ config, complete, busy, setBusy, custom }} />
             )
           ) : modal === 'Share tape' ? (
-            <Share s={s} />
+            <>
+              {edits.length > 0 && (
+                <p>Sharing the original recording and screen. Personal changes stay in this browser.</p>
+              )}
+              <Share s={s} />
+            </>
           ) : modal === 'Live channels' ? (
             <Live {...{ config, complete, busy, setBusy, custom }} />
+          ) : modal === 'Change screen' ? (
+            <ChangeScreen
+              {...{
+                config,
+                s,
+                previous: lang,
+                busy,
+                setBusy,
+                apply,
+                history: edits.slice(1),
+                restore: (v) => apply(v.lang, v.title),
+              }}
+            />
           ) : modal === 'Ask the host' ? (
-            <Ask {...{ config, busy, setBusy, s, initial: question, resume, volume }} />
+            <Ask
+              {...{ config, busy, setBusy, s, initial: question, resume, volume, previous: lang, apply }}
+            />
           ) : modal === 'Signal info' ? (
-            <InfoPanel s={s} />
+            <InfoPanel s={s} lang={lang} />
           ) : (
             <>
               {modal === 'Stations' && (
-                <Secrets {...{ available, select, found: found.filter((x) => x !== 'aurora') }} />
+                <Secrets
+                  {...{ available, select, found: found.filter((x) => x !== 'aurora' && x !== demo.id) }}
+                />
               )}
               <Collection
                 stations={collection}
