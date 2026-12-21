@@ -1,3 +1,4 @@
+import { RecordingDeck } from './RecordingDeck.jsx'
 import { saveRecording, topicId } from './recordings.js'
 import React, { useState, useEffect, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -34,7 +35,7 @@ function useLocal(key) {
   }, [key, v])
   return [v, set]
 }
-function Modal({ name, close, children }) {
+function Modal({ name, close, children, busy }) {
   const ref = useRef()
   useEffect(() => {
     ref.current.showModal()
@@ -56,7 +57,7 @@ function Modal({ name, close, children }) {
       <div className="paper">
         <div className="modal-head">
           <h2>{name}</h2>
-          <button className="close" aria-label="Close" onClick={close}>
+          <button className="close" disabled={busy} aria-label="Close" onClick={close}>
             <X />
           </button>
         </div>
@@ -97,6 +98,12 @@ function Create({ config, complete, busy, setBusy, custom }) {
       setBusy(false)
     }
   }
+  if (busy)
+    return (
+      <RecordingDeck title={clip ? 'Listener story' : text.trim()} steps={steps}>
+        <Trace steps={steps} />
+      </RecordingDeck>
+    )
   return (
     <form onSubmit={send}>
       <div className="methods">
@@ -697,6 +704,7 @@ function App() {
       {modal && (
         <Modal
           name={modal}
+          busy={busy}
           close={() => {
             if (!busy) setModal('')
           }}

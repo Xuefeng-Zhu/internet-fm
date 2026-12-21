@@ -1,3 +1,4 @@
+import { RecordingDeck } from './RecordingDeck.jsx'
 import React, { useState, useEffect, useRef } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import { Mic, Copy, Radio } from 'lucide-react'
@@ -147,6 +148,7 @@ export function Secrets({ available, select, found }) {
   )
 }
 export function Live({ config, busy, setBusy, complete, custom }) {
+  const [channel, setChannel] = useState('')
   const [steps, trace] = useState([]),
     [error, fail] = useState(''),
     [now, setNow] = useState(Date.now())
@@ -157,6 +159,7 @@ export function Live({ config, busy, setBusy, complete, custom }) {
   async function tune(d, existing) {
     if (busy) return
     if (existing) return complete(existing)
+    setChannel(d.name)
     setBusy(true)
     fail('')
     trace([])
@@ -168,46 +171,48 @@ export function Live({ config, busy, setBusy, complete, custom }) {
       setBusy(false)
     }
   }
+  if (busy)
+    return (
+      <RecordingDeck title={channel} steps={steps}>
+        <Trace steps={steps} />
+      </RecordingDeck>
+    )
   return (
     <>
       <p>
         Choose a channel to air this hour’s edition. The first listener triggers a web search and
         recording. Everyone else replays it free.
       </p>
-      {busy ? (
-        <Trace steps={steps} busy />
-      ) : (
-        <div className="desks">
-          {desks.map((d) => {
-            const current = custom.find(
-              (s) =>
-                s.desk === d.id &&
-                Math.floor(Date.parse(s.edition) / 3600000) === Math.floor(now / 3600000),
-            )
-            return (
-              <button key={d.id} disabled={!config.enabled && !current} onClick={() => tune(d, current)}>
-                <small>
-                  <Radio /> {d.freq} · {d.host}
-                </small>
-                <b>{d.name}</b>
-                <span>
-                  {current
-                    ? 'Replay · ' +
-                      new Date(current.edition).toLocaleTimeString([], {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })
-                    : d.id === 'hunt'
-                      ? 'Product Hunt · week ↗'
-                      : d.window === 'day'
-                        ? 'News · past day ↗'
-                        : 'Past week ↗'}
-                </span>
-              </button>
-            )
-          })}
-        </div>
-      )}
+      <div className="desks">
+        {desks.map((d) => {
+          const current = custom.find(
+            (s) =>
+              s.desk === d.id &&
+              Math.floor(Date.parse(s.edition) / 3600000) === Math.floor(now / 3600000),
+          )
+          return (
+            <button key={d.id} disabled={!config.enabled && !current} onClick={() => tune(d, current)}>
+              <small>
+                <Radio /> {d.freq} · {d.host}
+              </small>
+              <b>{d.name}</b>
+              <span>
+                {current
+                  ? 'Replay · ' +
+                    new Date(current.edition).toLocaleTimeString([], {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })
+                  : d.id === 'hunt'
+                    ? 'Product Hunt · week ↗'
+                    : d.window === 'day'
+                      ? 'News · past day ↗'
+                      : 'Past week ↗'}
+              </span>
+            </button>
+          )
+        })}
+      </div>
       <p className="price">
         {config.enabled === false
           ? 'Studio offline. '
