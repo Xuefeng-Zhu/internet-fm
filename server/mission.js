@@ -47,7 +47,9 @@ export async function writeChapter(data, report = () => {}, writer) {
       const r = await ask(
         instructions +
           JSON.stringify(data) +
-          (i ? '\nUse exactly the example numbers, with new labels and story.' : ''),
+          (i
+            ? '\nKeep every number from the example unchanged: unlock at 2, level = [15,44,68,55,22][$dial] + 22 * $mode and level >= 80. Invent only the story, meter type and quoted labels. Return all seven lines.'
+            : ''),
       )
       const chapter = parseChapter(r.output)
       report('validated', 'OpenUI · ' + mission(chapter.code).kind, r.receipt.cost)

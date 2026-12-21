@@ -39,12 +39,22 @@ test('Same choice, different result, adaptive second mission and controls', asyn
   assert.equal(high.result.energy, 80)
   assert.equal(commit(low), low)
   const adapt = (result) =>
-    personalize(relay.chapter, result, async (prompt) => ({
-      output: 'Radio received ' + (prompt.includes('"energy":8,') ? '8' : '80') + ' percent.',
+    personalize(relay.chapter, result, async () => ({
+      output: 'Boost selected, 96% charge remaining. Key the message.',
     }))
   const a = await adapt(low.result),
     b = await adapt(high.result)
-  assert.notEqual(a.line, b.line)
+  assert.match(a.line, /^Morse received on Boost\. 8 percent charge left\./)
+  assert.match(b.line, /^Morse received on Eco\. 80 percent charge left\./)
+  assert.doesNotMatch(a.line, /96/)
+  const live = await personalize(relay.chapter, low.result, async () => ({
+    output: 'Key the beacon before the rover disappears.',
+  }))
+  assert.match(live.line, /8 percent charge left\. Key the beacon/)
+  const silent = await personalize(relay.chapter, low.result, async () => {
+    throw Object.assign(Error(), { name: 'ProviderUnavailable' })
+  })
+  assert.equal(silent.line, a.line)
   assert.ok(mission(a.code).target < mission(b.code).target)
   assert.equal(keysFor(mission(a.code), 8).length, 3)
   assert.equal(keysFor(mission(b.code), 80).length, 4)

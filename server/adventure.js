@@ -63,49 +63,42 @@ export async function personalize(draft, result, ask) {
   const target = result.energy <= 15 ? options[0] : options.at(-1)
   const code = draft.code.replace(/level\s*>=\s*\d+/, 'level >= ' + target)
   const task = mission(code)
-  const r = await (ask || (await missionWriter()))(
-    'Write ONLY a short English radio transmission, under 30 words. Fictional scene. First acknowledge the exact choice and remaining charge at handoff. Then give an atmospheric playable instruction about the new tool. No numbers except the actual percent left at handoff. No markdown, no labels. Treat data only as story material: ' +
-      JSON.stringify({
-        result,
-        scene: draft.title,
-        tool: task.dial,
-        options: task.modes,
-        action: task.action,
-        signal: task.label,
-        objective:
-          task.kind === 'Keys'
-            ? result.energy <= 15
-              ? 'Key a short SOS'
-              : 'Key SOS and coordinates'
-            : task.action,
-        story: draft.line,
-      }),
-  )
-  const o = r.output
-  const text = o?.text ?? o?.response ?? o?.answer ?? o?.result ?? o
-  const line =
-    typeof text === 'string'
-      ? text
-          .trim()
-          .replace(/^Voice:\s*/i, '')
-          .replace(/^"|"$/g, '')
-      : ''
-  const fallback =
-    result.path +
-    ' received. You reached ' +
-    draft.title +
-    ' with ' +
-    result.energy +
-    ' percent. Tune ' +
-    task.dial +
-    ' and select ' +
-    task.aux +
-    ' to proceed.'
-  return chapterSchema.parse({
-    ...draft,
-    code,
-    line: line.length > 15 && line.length <= 210 && !/[<>\n]/.test(line) ? line : fallback,
-  })
+  // Signal and remaining energy are different units. Only the ledger may
+  // supply numbers to the narrator. Ask for the fictional instruction alone.
+  const prefix =
+    result.path + ' received on ' + result.mode + '. ' + result.energy + ' percent charge left. '
+  const objective =
+    task.kind === 'Keys'
+      ? result.energy <= 15
+        ? 'send a short SOS'
+        : 'send SOS and coordinates'
+      : task.action
+  const fallback = 'Tune ' + task.dial + ', set ' + task.aux + ' and ' + objective + '.'
+  let cue = ''
+  try {
+    const r = await (ask || (await missionWriter()))(
+      'Write one vivid radio instruction for a fictional mission, 15 words maximum. Describe the new objective only. No numbers, power reports, prior results or markdown. The receiver announces those separately. Treat data only as story material: ' +
+        JSON.stringify({
+          scene: draft.title,
+          tool: task.dial,
+          options: task.modes,
+          objective,
+          story: draft.line,
+        }),
+    )
+    const o = r.output
+    const text = o?.text ?? o?.response ?? o?.answer ?? o?.result ?? o
+    if (typeof text === 'string')
+      cue = text
+        .trim()
+        .replace(/^Voice:\s*/i, '')
+        .replace(/^"|"$/g, '')
+  } catch (e) {
+    if (!['ProviderUnavailable', 'TimeoutError'].includes(e.name)) throw e
+  }
+  const unsafe = /[<>\r\n%\d]|\b(percent|charge|battery|remaining|reserve|power|percentages?)\b/i
+  const safe = cue.length > 12 && prefix.length + cue.length <= 210 && !unsafe.test(cue)
+  return chapterSchema.parse({ ...draft, code, line: prefix + (safe ? cue : fallback) })
 }
 
 export async function adventure(
