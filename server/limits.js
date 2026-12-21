@@ -43,10 +43,11 @@ export async function reserve(ip, method, topic, db = store, now = Date.now()) {
     const visitor = hash(ip)
     const request = hash(ip, method, topic)
     if (data.attempts.length >= limits.site) return 'daily'
+    if (method === 'live' && data.attempts.some((x) => x.channel === topic)) return 'busy'
     const own = data.attempts.filter((x) => x.visitor === visitor)
     if (own.length >= limits.visitor) return 'visitor'
     if (own.some((x) => x.request === request && now - x.at < 240000)) return 'duplicate'
-    data.attempts.push({ visitor, request, at: now })
+    data.attempts.push({ visitor, request, at: now, ...(method === 'live' ? { channel: topic } : {}) })
     if (await db.save(path, data, current?.etag)) return 'ok'
     await sleep(40 + i * 75)
   }

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react'
 
 // Low-resolution artwork drawn directly on the receiver's display.
-function paint(c, scene, tide) {
+function paint(c, scene, tide, level) {
   let seed = 35
   const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
   const pick = (a) => a[Math.floor(rand() * a.length)]
@@ -29,6 +29,7 @@ function paint(c, scene, tide) {
     gate = scene === 'gate',
     market = scene === 'market'
   const night = sea || market
+  const ratio = level == null ? 0.5 : level / 100
   const palette = sea
     ? ['#051d46', '#0e6a91', '#42c2b0', '#ffcb90']
     : alps
@@ -49,7 +50,7 @@ function paint(c, scene, tide) {
     }
   }
   const sx = gate ? 234 : sea ? 256 : 222,
-    sy = night ? 35 : alps ? 42 : gate ? 64 : 68
+    sy = night ? 35 : alps ? 42 : gate ? 64 : level == null ? 68 : 30 + Math.sin(Math.PI * ratio) * 95
   let glow = c.createRadialGradient(sx, sy, 10, sx, sy, 67)
   glow.addColorStop(0, '#ffae586b')
   glow.addColorStop(1, '#ff8e6900')
@@ -68,6 +69,57 @@ function paint(c, scene, tide) {
       box(x, y + drift + amp * Math.sin(x * 0.041) + 0.5 * amp * Math.cos(x * 0.12), 85, 100, color)
     }
   }
+  if (level != null && scene === 'sea') {
+    grad(0, 140, ratio < 0.2 ? '#20cfe2' : ratio < 0.4 ? '#127cac' : '#082450', '#030923')
+    for (let i = 0; i < 110; i++)
+      box(rand() * 320, (rand() * 200 - level * 2 + 200) % 200, 1, 1, '#afffff99')
+    for (let y = 15; y < 140; y += 22) box(140, y, 173, 1, '#37bebb44')
+    return
+  }
+  if (scene === 'space') {
+    grad(0, 140, '#110f2b', '#292459', '#6f6587')
+    for (let i = 0; i < 200; i++) box(rand() * 320, rand() * 140, 1, 1, '#ffffce')
+    for (let i = 0; i < 75; i++) box(192 + rand() * 102, 60 + rand() * 13, 2, 1, '#d4b9b15e')
+    if (level == null) {
+      circle(237, 64, 34, '#e4aa71')
+      for (let y = -31; y < 32; y += 4) {
+        const w = Math.sqrt(34 * 34 - y * y)
+        box(237 - w, 64 + y, w * 2, rand() * 3, pick(['#bb734f', '#faddae', '#76474b']))
+      }
+      line(179, 83, 291, 51, '#fbcca2', 3)
+    }
+    return
+  }
+  if (scene === 'volcano') {
+    grad(0, 140, '#231944', '#a84561', '#ff983b')
+    for (let x = 135; x < 320; x++) {
+      let y = 48 + Math.max(0, Math.abs(233 - x) - 10) * 0.86 + rand() * 4
+      box(x, y, 1, 140, '#251b34')
+      box(x, y, 1, rand() * 7, '#e95736')
+    }
+    for (let i = 0; i < 140 * ratio; i++)
+      box(233 + (rand() - 0.5) * 60 * ratio, 50 - rand() * 46 * ratio, 2, 2, '#ffd160')
+    return
+  }
+  if (scene === 'history') {
+    grad(0, 140, '#885043', '#f5ac64', '#ffe3aa')
+    circle(235, 38, 22, '#ffde94')
+    ridge(85, 7, '#905545')
+    for (let x = 40; x < 320; x += 17) {
+      const h = 15 + rand() * 20 + ratio * 35
+      box(x, 114 - h, 15, h, '#4b3540')
+      if (ratio < 0.45) {
+        for (let i = 0; i < 9; i++) box(x + 7 - i, 105 - h + i, 1 + 2 * i, 1, '#4b3540')
+      } else {
+        box(x + 2, 103 - h, 3, 13, '#4b3540')
+        if (ratio > 0.75)
+          for (let j = 0; j < 4; j++) circle(x + 4 + j * 3, 100 - h - j * 4, 2 + j, '#eec29199')
+      }
+      for (let y = 120 - h; y < 109; y += 8) box(x + 5, y, 4, 4, ratio > 0.75 ? '#ffd885' : '#211b33')
+    }
+    grad(111, 29, '#d69664', '#583545')
+    return
+  }
   if (scene === 'aurora') {
     grad(0, 140, '#060e32', '#184065', '#8eb6ba')
     for (let i = 0; i < 185; i++) box(rand() * 320, rand() * 90, 1, 1, '#fffbe2aa')
@@ -75,9 +127,9 @@ function paint(c, scene, tide) {
       for (let x = 30; x < 338; x++) {
         const y =
           24 + layer * 13 + Math.sin(x * 0.049 + layer * 0.84) * 12 + Math.cos(x * 0.083 + layer) * 6
-        const h = rand() * 30 + 20
+        const h = (rand() * 30 + 20) * (0.24 + ratio * 1.52)
         for (let j = 0; j < h; j++) {
-          const opacity = (1 - j / h) ** 2
+          const opacity = (1 - j / h) ** 2 * (0.3 + 1.4 * ratio)
           box(
             x - j * 0.29,
             y - j,
@@ -123,7 +175,7 @@ function paint(c, scene, tide) {
       for (let t = 0; t < 9; t++) box(x - t / 2, y + t, t + 1, 3, '#143447')
     }
     box(144, 116, 177, 24, '#17283c')
-    for (let x = 170; x < 320; x += 39) {
+    for (let x = 170 + (level == null ? 0 : (level * 2.7) % 39); x < 320; x += 39) {
       box(x, 104, 38, 11, '#fa5132')
       box(x, 103, 37, 2, '#ffdb9a')
       for (let j = 1; j < 35; j += 6) box(x + j, 106, 4, 4, '#16243f')
@@ -170,6 +222,10 @@ function paint(c, scene, tide) {
       for (let i = 0; i < 57; i++) box(181 + rand() * 97, 91 + rand() * 9, rand() * 6, 1, '#a6f8e9aa')
     }
   } else {
+    if (scene === 'tokyo' && level != null) {
+      box(0, 0, 320, 140, 'rgba(0,7,44,' + Math.sin(Math.PI * ratio) * 0.84 + ')')
+      circle(234, 29, 9, 'rgba(255,250,203,' + Math.sin(Math.PI * ratio) + ')')
+    }
     for (let n = 0; n < 3; n++) {
       let x = 0
       while (x < 320) {
@@ -182,7 +238,10 @@ function paint(c, scene, tide) {
         if (rand() > 0.5) box(x + 3, y - 7, 1, 8, ink)
         for (let j = x + 1; j < x + w - 2; j += 3)
           for (let k = y + 2; k < 138; k += 4)
-            if (rand() > 0.57)
+            if (
+              rand() >
+              (level != null && scene === 'tokyo' ? 0.84 - 0.58 * Math.sin(Math.PI * ratio) : 0.57)
+            )
               box(
                 j,
                 k,
@@ -244,8 +303,8 @@ function paint(c, scene, tide) {
     for (let x = 0; x < 320; x += 20) box(x, 122 + rand() * 10, 21, 22, ink)
   }
 }
-export function Scene({ scene, tide = 52 }) {
+export function Scene({ scene, tide = 52, level }) {
   const ref = useRef()
-  useEffect(() => paint(ref.current.getContext('2d'), scene, tide), [scene, tide])
+  useEffect(() => paint(ref.current.getContext('2d'), scene, tide, level), [scene, tide, level])
   return <canvas aria-hidden="true" ref={ref} width="320" height="140" />
 }

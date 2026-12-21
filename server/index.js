@@ -1,3 +1,4 @@
+import { handler } from '../api/[method].js'
 import { mp3 } from './media.js'
 import { createServer } from 'node:http'
 import { readFile, writeFile, mkdir } from 'node:fs/promises'
@@ -10,6 +11,7 @@ const dev = process.argv.includes('--dev')
 const vite =
   dev && (await (await import('vite')).createServer({ server: { middlewareMode: true, hmr: false } }))
 const types = {
+  jpg: 'image/jpeg',
   html: 'text/html',
   mp3: 'audio/mpeg',
   js: 'text/javascript',
@@ -51,6 +53,44 @@ export function makeServer({ generate = produce, enabled = !!key } = {}) {
     const host = '127.0.0.1:' + req.socket.localPort
     if (req.headers.host !== host) return send(403, {})
     const path = req.url.split('?')[0]
+    if (
+      path === '/api/tape' ||
+      path === '/api/sleeve' ||
+      (req.method === 'POST' &&
+        req.headers.accept === 'application/x-ndjson' &&
+        path.startsWith('/api/'))
+    ) {
+      if (req.method === 'POST' && req.headers['x-radio'] !== token) return send(403, {})
+      if (req.method === 'POST') {
+        let body = ''
+        for await (const chunk of req) {
+          body += chunk
+          if (body.length > 3500) return send(413, {})
+        }
+        try {
+          req.body = JSON.parse(body)
+        } catch {
+          return send(400, {})
+        }
+        req.headers['x-radio'] = 'create'
+      }
+      res.status = (n) => {
+        res.statusCode = n
+        return res
+      }
+      res.json = (x) => send(res.statusCode, x)
+      return handler({
+        enabled,
+        localOrigin: 'http://' + host,
+        claim: async (ip, method, topic) => {
+          const id = JSON.stringify(['stream', method, topic])
+          if (jobs.has(id)) return 'duplicate'
+          if (jobs.size >= 13) return 'daily'
+          jobs.set(id, true)
+          return 'ok'
+        },
+      })(req, res)
+    }
     if (path === '/api/status') return send(200, { enabled, estimates, token })
     if (path.startsWith('/api/')) {
       if (
@@ -92,7 +132,7 @@ export function makeServer({ generate = produce, enabled = !!key } = {}) {
     }
     if (dev) return vite.middlewares(req, res)
     const file = path === '/' ? '/index.html' : path
-    if (/^\/(assets\/|audio\/)?[\w.-]+\.(html|js|css|svg|woff2|mp3)$/.test(file)) {
+    if (/^\/(assets\/|sleeves\/|audio\/)?[\w.-]+\.(html|js|css|svg|woff2|jpg|mp3)$/.test(file)) {
       try {
         const bytes = await readFile('dist' + file)
         if (file.endsWith('.mp3')) return mp3(req, res, bytes)

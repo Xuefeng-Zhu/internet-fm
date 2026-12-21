@@ -14,7 +14,9 @@ import {
   X,
 } from 'lucide-react'
 import { Scene } from './scenes.jsx'
-import { compile } from './program.js'
+import { Instrument, Hold } from './instruments.jsx'
+import { hostFor } from './band.js'
+import { compile, instruments } from './program.js'
 const Air = createContext()
 const useAir = () => useContext(Air)
 const component = (name, schema, view) =>
@@ -58,6 +60,10 @@ function Broadcast({ props }) {
       <div className="status">
         <span className={'dot ' + (playing ? 'on' : '')} />
         {playing ? 'ON AIR' : 'STANDBY'}
+        <span className="hostName">
+          / {hostFor(s)}
+          {s.desk ? ' · WEB' : ''}
+        </span>
         <Signal strokeWidth={3} />
       </div>
       <div className="readout">
@@ -93,6 +99,19 @@ function SoftKeys() {
   const { open, s } = useAir()
   return (
     <div className="soft">
+      <button className="labKey" onClick={() => open('explore')}>
+        {{
+          sea: 'Sonar',
+          tokyo: 'Clock',
+          alps: 'Ride',
+          market: 'Mix',
+          gate: 'Tides',
+          aurora: 'Sky',
+          space: 'Focus',
+          volcano: 'Pressure',
+          history: 'Rewind',
+        }[s.scene] || 'Explore'}
+      </button>
       <button onClick={() => open('read')}>
         <BookOpen />
         Story
@@ -106,6 +125,22 @@ function SoftKeys() {
         }
       </button>
     </div>
+  )
+}
+function Scanner() {
+  const { scan } = useAir()
+  return (
+    <>
+      <div className="dialHeading">SCANNING · {scan.power}%</div>
+      <div className="readout">
+        <Digits value={scan.f} />
+        <b>FM</b>
+      </div>
+      <h1>{scan.label}</h1>
+      <div className="strength">
+        <b style={{ width: scan.power + '%' }} />
+      </div>
+    </>
   )
 }
 function Transcript() {
@@ -186,7 +221,7 @@ function Confirm() {
   const { check } = useAir()
   return (
     <div className="confirm">
-      <span>Turn TUNING to choose</span>
+      <span>{useAir().compact ? 'Pick your answer' : 'Turn TUNING to choose'}</span>
       <button onClick={check}>
         Lock in <Check />
       </button>
@@ -194,7 +229,7 @@ function Confirm() {
   )
 }
 function Receipt() {
-  const { s, won, open, replay, secret } = useAir()
+  const { s, won, open, replay, secret, share } = useAir()
   return (
     <>
       <div className="prize">
@@ -208,6 +243,7 @@ function Receipt() {
           : 'Listen for the clue in the broadcast.'}
       </p>
       <div className="again">
+        {won && <button onClick={share}>Share tape</button>}
         <button onClick={replay}>
           <RotateCcw />
           Replay
@@ -221,6 +257,11 @@ function Receipt() {
   )
 }
 const leaves = [
+  component('Scanner', {}, Scanner),
+  component('Hold', {}, () => <Hold {...useAir()} />),
+  ...Object.values(instruments).map((name) =>
+    component(name, { range: z.number() }, () => <Instrument {...useAir()} />),
+  ),
   component('Broadcast', { frequency: z.number() }, Broadcast),
   component('Scope', {}, Scope),
   component('SoftKeys', {}, SoftKeys),
@@ -241,9 +282,14 @@ export function Display(ctx) {
   const { s, mode, open, value } = ctx
   return (
     <div className={'screen ' + mode}>
-      <Scene scene={s.scene} tide={s.game.type === 'Tide' && mode === 'game' ? value : 52} />
+      <Scene
+        scene={s.scene}
+        level={mode === 'explore' ? value : undefined}
+        tide={mode === 'explore' || (s.game.type === 'Tide' && mode === 'game') ? value : 52}
+      />
+      {ctx.scan && <i className="snow" style={{ opacity: (100 - ctx.scan.power) * 0.008 + 0.06 }} />}
       <Air.Provider value={ctx}>
-        {mode !== 'listen' && (
+        {!['listen', 'scan'].includes(mode) && (
           <button className="back" onClick={() => open('listen')} aria-label="Back to station">
             <X />
           </button>

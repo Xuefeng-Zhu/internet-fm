@@ -5,13 +5,19 @@ import { CassetteTape, Plus, Radio, ArrowRight, X, ArrowLeft, ListMusic, Info } 
 import '@fontsource-variable/dm-sans'
 import '@fontsource/ibm-plex-mono/500.css'
 import './style.css'
+import './wildcard.css'
+import { ambience, unlockAudio } from './soundscape.js'
+import { build } from './service.js'
+import { mysteries, Secrets, Share, Trace, Ask, Live, sleeve } from './studio.jsx'
+import { customBand, desks, hostFor, hosts, secrets } from './band.js'
+import extras from './extras.json'
 import bonus from './aurora.json'
 import { presets } from './stations.js'
 import { compile, fromArticle, selectScene } from './program.js'
 import { Display } from './display.jsx'
 import { Scene } from './scenes.jsx'
 import { Controls, Scale } from './controls.jsx'
-import { clickSound, player, post } from './audio.js'
+import { clickSound, player } from './audio.js'
 
 function useLocal(key) {
   const [v, set] = useState(() => {
@@ -60,6 +66,9 @@ function Modal({ name, close, children }) {
   )
 }
 function Create({ config, complete, busy, setBusy, custom }) {
+  const [publish, setPublish] = useState(true),
+    [steps, trace] = useState([]),
+    [host, setHost] = useState('')
   const [method, methodSet] = useState('monid')
   const [text, setText] = useState(''),
     [error, setError] = useState('')
@@ -72,14 +81,16 @@ function Create({ config, complete, busy, setBusy, custom }) {
     setError('')
     try {
       if (clip) fromArticle(text)
-      const requestId = await topicId(method, text)
-      const saved = custom.find((s) => s.requestId === requestId)
+      trace([])
+      const requestId = await topicId([method, host, publish], text)
+      const saved = custom.find((s) => s.requestId === requestId && !(s.expires < Date.now()))
       if (saved) return complete(saved)
-      const r = await post(method, { topic: text.trim(), estimate: config.estimates[method] }, config)
-      const data = await r.json().catch(() => null)
-      if (!r.ok || !data)
-        throw Error(data?.error || 'Station unavailable. Try another topic or play a preset.')
-      complete({ ...(await saveRecording(data)), requestId })
+      const data = await build(config, method, text.trim(), {
+        host,
+        share: publish,
+        report: (p) => trace((a) => [...a, p]),
+      })
+      complete({ ...data, requestId })
     } catch (e) {
       setError(e.message)
     } finally {
@@ -101,6 +112,8 @@ function Create({ config, complete, busy, setBusy, custom }) {
             disabled={busy}
             onClick={() => {
               methodSet(k)
+              setPublish(k !== 'clip')
+              trace([])
               setError('')
               setText('')
             }}
@@ -140,13 +153,39 @@ function Create({ config, complete, busy, setBusy, custom }) {
       </label>
       {!clip && (
         <div className="suggestions">
-          {['Aurora', 'Mars', 'Jazz'].map((t) => (
+          {['Volcanoes', 'Mars', 'Ancient Rome'].map((t) => (
             <button disabled={busy} key={t} type="button" onClick={() => setText(t)}>
               {t}
             </button>
           ))}
         </div>
       )}
+      <label className="hostSelect">
+        Host
+        <select disabled={busy} value={host} onChange={(e) => setHost(e.target.value)}>
+          <option value="">Auto · match the scene</option>
+          {Object.entries(hosts).map(([k, v]) => (
+            <option key={k} value={k}>
+              {k} · {v.style}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="publish">
+        <input
+          type="checkbox"
+          checked={publish}
+          disabled={busy}
+          onChange={(e) => setPublish(e.target.checked)}
+        />
+        Make a shareable cassette
+      </label>
+      <p className="price">
+        {publish
+          ? 'Save audio, story, artwork and challenge on the server for 14 days. Anyone with the link can play.'
+          : 'Keep the recording in this browser only.'}
+      </p>
+      <Trace steps={steps} busy={busy} />
       {!config.enabled ? (
         <p>
           {config.enabled === undefined
@@ -159,7 +198,8 @@ function Create({ config, complete, busy, setBusy, custom }) {
             ? 'Building your station…'
             : config.hosted
               ? 'Create station'
-              : 'Create with voice · ~$' + config.estimates[method].toFixed(5)}
+              : 'Create with voice · ~$' +
+                (config.estimates[method] + (publish ? config.estimates.artwork : 0)).toFixed(5)}
           <ArrowRight />
         </button>
       )}
@@ -168,7 +208,7 @@ function Create({ config, complete, busy, setBusy, custom }) {
           {config.hosted
             ? 'No API key needed. Up to ' +
               config.limits.visitor +
-              ' free requests per network each day, while shared slots last. Recordings stay in this browser.'
+              ' free requests per network each day, while shared slots last.'
             : 'Includes MiniMax voice via Monid. Estimate uses the longest script. Actual charges depend on billed characters. Replay is free.'}
         </p>
       )}
@@ -195,12 +235,18 @@ function Collection({ stations, tapes, only, select }) {
       {entries.map((s) => (
         <button key={s.id} onClick={() => select(s)}>
           <div className={'art ' + (only ? 'tape' : '')}>
-            <Scene scene={s.scene} />
+            {only ? (
+              <img src={s.expires < Date.now() ? extras.aurora.sleeve : sleeve(s)} alt="" />
+            ) : (
+              <Scene scene={s.scene} />
+            )}
           </div>
           <span>
             <b>{s.title}</b>
             <small>
-              {s.freq.toFixed(1)} FM {tapes.includes(s.id) ? ' · Collected' : ''}
+              {s.freq.toFixed(1)} FM · {hostFor(s)}{' '}
+              {s.edition ? new Date(s.edition).toLocaleString() : ''}{' '}
+              {tapes.includes(s.id) ? ' · Collected' : ''}
             </small>
           </span>
           <ArrowRight />
@@ -213,7 +259,19 @@ function InfoPanel({ s }) {
   return (
     <>
       <h3>{s.title}</h3>
-      <p>{s.origin}</p>
+      <p>
+        {s.origin} · {hostFor(s)}
+      </p>
+      {s.edition && (
+        <p>
+          {s.channel} · {new Date(s.edition).toLocaleString()} · Search window of one {s.window}
+        </p>
+      )}
+      {s.published && <p>Source published {new Date(s.published).toLocaleString()}</p>}
+      {s.cached && (
+        <p>Replayed from this hour’s archive at no extra charge. Original production details below.</p>
+      )}
+      <Trace steps={s.trace} />
       <p>
         MiniMax speech via Monid · {s.recording.voice.replace(/^English_/, '').replaceAll('_', ' ')} ·{' '}
         {s.recording.cost == null ? 'Check Monid billing' : '$' + s.recording.cost.toFixed(5)}
@@ -222,7 +280,11 @@ function InfoPanel({ s }) {
           ? 'Original music · saved broadcast'
           : s.id === 'aurora'
             ? 'Secret frequency · saved broadcast'
-            : 'Custom broadcast · saved locally'}
+            : s.mystery
+              ? 'Hidden broadcast'
+              : s.tape
+                ? 'Archived broadcast'
+                : 'Custom broadcast · saved locally'}
       </p>
       {s.receipts?.map((x) => (
         <p key={x.provider}>
@@ -241,8 +303,11 @@ function InfoPanel({ s }) {
           {s.source} ↗
         </a>
       )}
+      {(s.art || extras[s.id]?.art) && (
+        <p>MiniMax image-01 · sleeve · ${(s.art || extras[s.id].art).cost?.toFixed(5)}</p>
+      )}
       <h3>OpenUI Lang</h3>
-      <pre>{compile(s, 'listen') + '\n\n' + compile(s, 'game')}</pre>
+      <pre>{['listen', 'explore', 'hold', 'game', 'result'].map((m) => compile(s, m)).join('\n\n')}</pre>
       <p>
         Turn the tuning knob or use the arrow keys. Press play to listen. The same knob controls the
         challenge after each story.
@@ -253,8 +318,20 @@ function InfoPanel({ s }) {
 function App() {
   const [custom, addCustom] = useLocal('ifm:stations:1'),
     [tapes, save] = useLocal('ifm:tapes:1')
-  const unlocked = tapes.length > 0
-  const stations = [...presets, ...custom, ...(unlocked ? [bonus] : [])].sort((a, b) => a.freq - b.freq)
+  const [found, discover] = useLocal('ifm:signals:1')
+  const [hour, setHour] = useState(new Date().getHours())
+  const [scan, setScan] = useState(null),
+    [question, setQuestion] = useState('')
+  const seeking = useRef(null)
+  const eligible = secrets(tapes, hour)
+  const available = mysteries.filter((m) => eligible.some((x) => m.id === x.id))
+  const unlocked = tapes.length > 0 || found.includes('aurora')
+  const collection = [
+    ...presets,
+    ...custom,
+    ...(unlocked ? [bonus] : []),
+    ...mysteries.filter((m) => found.includes(m.id)),
+  ]
   const [s, setS] = useState(presets[0]),
     [mode, setMode] = useState('listen'),
     [value, setValue] = useState(0)
@@ -267,14 +344,26 @@ function App() {
   const [config, configure] = useState({})
   const playing = state === 'playing',
     active = playing || state === 'loading'
+  const stations = collection
+    .filter(
+      (x) =>
+        !x.desk ||
+        x === s ||
+        ((!s.desk || x.desk !== s.desk) && custom.find((y) => y.desk === x.desk) === x),
+    )
+    .sort((a, b) => a.freq - b.freq)
+  const exploring = useRef(false)
+  exploring.current = mode === 'explore'
   const engine = useRef()
   if (!engine.current)
     engine.current = player(
       setState,
       setProgress,
       () => {
-        setValue(0)
-        setMode('game')
+        if (!exploring.current) {
+          setValue(0)
+          setMode('game')
+        }
       },
       () => {
         setError('Audio unavailable. Read the story to play.')
@@ -287,11 +376,44 @@ function App() {
       .then((r) => r.json())
       .then(configure)
       .catch(() => configure({ enabled: false }))
-    return radio.stop
+    const timer = setInterval(() => setHour(new Date().getHours()), 15000)
+    const incoming = new URLSearchParams(location.search).get('tape')
+    if (incoming) {
+      const shared = [...collection, bonus, ...mysteries].find(
+        (m) => m.id === incoming || m.tape === incoming,
+      )
+      if (shared) select(shared, false)
+      else {
+        setBusy(true)
+        setError('Loading shared tape…')
+        fetch('/api/tape?id=' + encodeURIComponent(incoming))
+          .then((r) => r.json())
+          .then(async (item) => {
+            if (!item.tape) throw Error('This tape is unavailable or expired.')
+            complete(await saveRecording(item), false)
+          })
+          .catch((e) => setError(e.message))
+          .finally(() => setBusy(false))
+      }
+    }
+    document.addEventListener('pointerdown', unlockAudio)
+    document.addEventListener('keydown', unlockAudio)
+    return () => {
+      clearInterval(timer)
+      radio.stop()
+      document.removeEventListener('pointerdown', unlockAudio)
+      document.removeEventListener('keydown', unlockAudio)
+    }
   }, [])
   useEffect(() => radio.setVolume(volume / 100), [volume])
+  const level = mode === 'explore' ? value : 50
+  useEffect(() => {
+    if (scan) return ambience('static', (volume / 100) * (1 - scan.power / 110))
+    if (!modal && (playing || mode === 'explore')) return ambience(s.scene, volume / 100, level)
+  }, [scan, playing, mode, modal, s, volume, level])
   const noise = (t = false) => clickSound(volume / 100, t)
   function select(next, autoplay = active) {
+    if ((next.mystery || next === bonus) && !found.includes(next.id)) discover([...found, next.id])
     radio.stop()
     setError('')
     setS(next)
@@ -301,11 +423,60 @@ function App() {
     noise(true)
     if (autoplay) radio.play(next)
   }
+  function preview(freq) {
+    if (!seeking.current) {
+      seeking.current = { active }
+      if (playing) radio.pause()
+      if (state === 'loading') radio.stop()
+    }
+    const f = Math.max(88, Math.min(108, Math.round(freq * 10) / 10))
+    const nearest = (list) =>
+      list.reduce((a, b) => (Math.abs(a.freq - f) <= Math.abs(b.freq - f) ? a : b))
+    const near = nearest([...stations, ...available])
+    const power = Math.max(0, Math.round(100 - 100 * Math.abs(near.freq - f)))
+    seeking.current.next = power >= 65 ? near : nearest(stations)
+    setScan({
+      f,
+      power,
+      label:
+        power < 15
+          ? 'White noise'
+          : power < 65
+            ? 'Weak signal'
+            : stations.includes(near)
+              ? near.title
+              : 'Unknown signal',
+    })
+  }
+  function release(cancel) {
+    const pending = seeking.current
+    if (!pending) return
+    seeking.current = null
+    setScan(null)
+    if (!cancel && pending.next !== s) select(pending.next, pending.active)
+    else if (pending.active) resume()
+  }
+  function resume() {
+    setModal('')
+    setMode('listen')
+    if (state === 'paused') radio.resume()
+    else if (!active) radio.play(s)
+  }
+  function hold() {
+    if (mode === 'hold') return resume()
+    if (playing) radio.pause()
+    if (state === 'loading') radio.stop()
+    setMode('hold')
+  }
   const tune = (delta) =>
     select(
       stations[(((stations.indexOf(s) + delta) % stations.length) + stations.length) % stations.length],
     )
   function turn(delta) {
+    if (mode === 'explore') {
+      noise()
+      return setValue((v) => Math.max(0, Math.min(100, v + delta * 5)))
+    }
     if (mode !== 'game') return tune(delta)
     noise()
     const n = s.game.choices?.length
@@ -320,6 +491,7 @@ function App() {
   function open(view) {
     if (view === 'secret') return select(bonus, true)
     if (view === 'next') return tune(1)
+    if (view === 'explore') setValue(0)
     if (view === 'game') {
       radio.stop()
       setValue(0)
@@ -340,21 +512,28 @@ function App() {
     if (state === 'loading') radio.stop()
     setModal(name)
   }
-  function complete(item) {
-    const existing = custom.find((x) => x.audio === item.audio)
-    if (existing) return select(existing, true)
-    const n = custom.length
-    const freq = [90.4, 96, 100.5, 104.5, 107.9, 89.3, 92, 94.8, 97.5, 99.6, 101.4, 103.4, 105.6][n]
-    if (!freq) throw Error('Your band is full.')
-    const next = { ...item, scene: selectScene(item.script), freq, id: crypto.randomUUID() }
-    addCustom([...custom, next])
-    select(next, true)
-    if (next.temporary)
-      setError('Storage unavailable. This station is playable until you close the page.')
+  function complete(item, play = true) {
+    const existing = custom.find((x) => x.audio === item.audio || (item.tape && x.tape === item.tape))
+    if (existing) return select(existing, play)
+    const freq =
+      desks.find((d) => d.id === item.desk)?.freq ||
+      item.freq ||
+      customBand.find((f) => !custom.some((x) => x.freq === f))
+    const next = {
+      ...item,
+      scene: item.scene || selectScene(item.script),
+      freq: freq || 90.4,
+      id: item.tape || crypto.randomUUID(),
+    }
+    if (freq) addCustom([next, ...custom])
+    select(next, play)
+    if (!freq) setError('Band full. This shared tape plays until you tune away.')
+    else if (next.temporary) setError('Storage unavailable. Keep this tab open to listen.')
+    else if (next.archiveError) setError('Archive unavailable. Recorded in this browser only.')
   }
   useEffect(() => {
     function key(e) {
-      if (modal || e.altKey || e.metaKey || e.ctrlKey) return
+      if (modal || scan || e.altKey || e.metaKey || e.ctrlKey) return
       if (e.code === 'Space' && e.target.tagName !== 'INPUT') {
         e.preventDefault()
         onPlay()
@@ -372,6 +551,7 @@ function App() {
         e.preventDefault()
         check()
       }
+      if (e.code === 'KeyH' && !e.repeat) hold()
       if (e.key === 'Escape') open('listen')
       if (/^[1-5]$/.test(e.key)) select(presets[+e.key - 1])
     }
@@ -386,6 +566,9 @@ function App() {
           Internet FM
         </div>
         <nav>
+          <button aria-label="Live channels" className="liveKey" onClick={() => popup('Live channels')}>
+            <Radio /> <span>Live</span>
+          </button>
           <button aria-label="Station list" onClick={() => popup('Stations')}>
             <ListMusic />
             <span>Stations</span>
@@ -418,7 +601,14 @@ function App() {
                   <i />
                   <i />
                   <i /> <b>IFM-01</b>
-                  <span>STEREO</span>
+                  <button
+                    className="holdKey"
+                    aria-label="Hold broadcast"
+                    title="Pause and ask the host (H)"
+                    onClick={hold}
+                  >
+                    {mode === 'hold' ? 'RESUME' : 'HOLD'}
+                  </button>
                 </div>
               </div>
               <div className="unit">
@@ -426,7 +616,14 @@ function App() {
                   <Display
                     {...{
                       s,
-                      mode,
+                      mode: scan ? 'scan' : mode,
+                      scan,
+                      resume,
+                      ask: (q) => {
+                        setQuestion(q)
+                        popup('Ask the host')
+                      },
+                      share: () => popup('Share tape'),
                       progress,
                       playing,
                       value,
@@ -440,12 +637,15 @@ function App() {
                     showCode={() => popup('Signal info')}
                   />
                 </div>
-                <Scale stations={stations} s={s} select={select} />
+                <Scale {...{ stations, s, select, scan, preview, release }} />
               </div>
             </div>
             <Controls
               {...{
                 playing,
+                scan,
+                preview,
+                release,
                 state,
                 onPlay,
                 volume,
@@ -473,7 +673,7 @@ function App() {
                 <kbd>
                   <ArrowRight />
                 </kbd>
-                {mode === 'game' ? 'Choose' : 'Tune'}
+                {mode === 'game' ? 'Choose' : mode === 'explore' ? 'Explore' : 'Tune'}
               </span>
               <span>
                 <kbd>{mode === 'game' ? 'Enter' : 'Space'}</kbd>
@@ -488,6 +688,10 @@ function App() {
             <Info />
             Signal info
           </button>
+          <button onClick={() => popup('Share tape')}>
+            <CassetteTape />
+            Share tape
+          </button>
         </div>
       </main>
       {modal && (
@@ -498,20 +702,31 @@ function App() {
           }}
         >
           {modal === 'New station' ? (
-            custom.length >= 13 ? (
+            custom.filter((x) => !x.desk).length >= 13 ? (
               <p>All thirteen custom frequencies are in use.</p>
             ) : (
               <Create {...{ config, complete, busy, setBusy, custom }} />
             )
+          ) : modal === 'Share tape' ? (
+            <Share s={s} />
+          ) : modal === 'Live channels' ? (
+            <Live {...{ config, complete, busy, setBusy, custom }} />
+          ) : modal === 'Ask the host' ? (
+            <Ask {...{ config, busy, setBusy, s, initial: question, resume, volume }} />
           ) : modal === 'Signal info' ? (
             <InfoPanel s={s} />
           ) : (
-            <Collection
-              stations={stations}
-              tapes={tapes}
-              only={modal === 'My tapes'}
-              select={(s) => select(s, true)}
-            />
+            <>
+              {modal === 'Stations' && (
+                <Secrets {...{ available, select, found: found.filter((x) => x !== 'aurora') }} />
+              )}
+              <Collection
+                stations={collection}
+                tapes={tapes}
+                only={modal === 'My tapes'}
+                select={(s) => select(s, true)}
+              />
+            </>
           )}
         </Modal>
       )}

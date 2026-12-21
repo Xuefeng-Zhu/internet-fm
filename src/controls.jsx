@@ -1,6 +1,6 @@
 import React, { useRef } from 'react'
 import { Volume2, VolumeX, SkipBack, SkipForward, Play, Pause, LoaderCircle } from 'lucide-react'
-function Knob({ label, value, max, change, press, rotation, step = 1, icon }) {
+function Knob({ label, value, max, change, press, rotation, step = 1, icon, sweep, release }) {
   const origin = useRef(null)
   const travel = label === 'Volume' ? 1.5 : 20
   function down(e) {
@@ -12,6 +12,11 @@ function Knob({ label, value, max, change, press, rotation, step = 1, icon }) {
     if (!o) return
     const shift = e.clientX - e.clientY - o.start
     if (!o.dragged && Math.abs(shift) < 6) return
+    if (sweep) {
+      o.dragged = true
+      sweep(shift / travel)
+      return
+    }
     const delta = Math.trunc(shift / travel)
     if (delta) {
       change(delta * step)
@@ -37,9 +42,13 @@ function Knob({ label, value, max, change, press, rotation, step = 1, icon }) {
         }
         onPointerDown={down}
         onPointerMove={move}
-        onPointerCancel={() => (origin.current = null)}
+        onPointerCancel={() => {
+          origin.current = null
+          release?.(true)
+        }}
         onPointerUp={() => {
           if (!origin.current?.dragged) press()
+          else release?.(false)
           origin.current = null
         }}
         onClick={(e) => {
@@ -76,11 +85,19 @@ export function Controls({
   value,
   mode,
   check,
+  scan,
+  preview,
+  release,
 }) {
   const muted = useRef(74)
+  const lab = mode === 'explore'
   const game = mode === 'game'
-  const max = game ? (station.game.max ?? station.game.choices.length - 1) : stations.length - 1
-  const idx = game ? value : stations.indexOf(station)
+  const max = lab
+    ? 100
+    : game
+      ? (station.game.max ?? station.game.choices.length - 1)
+      : stations.length - 1
+  const idx = game || lab ? value : stations.indexOf(station)
   return (
     <div className="controls">
       <Knob
@@ -128,25 +145,37 @@ export function Controls({
         label="Tuning"
         value={idx}
         max={max}
-        rotation={-136 + (idx / max) * 272}
+        rotation={-136 + (game || lab ? idx / max : ((scan?.f ?? station.freq) - 88) / 20) * 272}
+        sweep={
+          game || lab
+            ? null
+            : (delta) => {
+                const at = Math.min(stations.length - 1, Math.max(0, idx + delta))
+                const a = stations[Math.floor(at)],
+                  b = stations[Math.ceil(at)]
+                preview(a.freq + (b.freq - a.freq) * (at % 1))
+              }
+        }
+        release={release}
         change={turn}
         press={game ? check : () => turn(1)}
       />
     </div>
   )
 }
-export function Scale({ stations, s, select }) {
+export function Scale({ stations, s, select, scan, preview, release }) {
   const track = useRef()
   const drag = (e) => {
     const b = track.current.getBoundingClientRect()
     const f = 88 + (20 * (e.clientX - b.left)) / b.width
-    const near = stations.reduce((a, x) => (Math.abs(x.freq - f) < Math.abs(a.freq - f) ? x : a))
-    if (s !== near) select(near)
+    preview(f)
   }
   return (
     <div className="scale">
       <div
         ref={track}
+        onPointerUp={() => release(false)}
+        onPointerCancel={() => release(true)}
         className="rail"
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId)
@@ -170,11 +199,16 @@ export function Scale({ stations, s, select }) {
             key={x.id}
             className="pin"
             aria-label={'Tune ' + x.freq}
-            onClick={() => select(x)}
+            onClick={(e) => {
+              if (e.detail === 0) select(x)
+            }}
             style={{ left: (x.freq - 88) * 5 + '%' }}
           />
         ))}
-        <div className="needle" style={{ left: (s.freq - 88) * 5 + '%' }} />
+        <div
+          className="needle"
+          style={{ transition: scan ? 'none' : undefined, left: ((scan?.f ?? s.freq) - 88) * 5 + '%' }}
+        />
       </div>
     </div>
   )

@@ -20,7 +20,7 @@ try {
     }
   })
   await p.route('**/api/**', (r) => (r.request().method() === 'POST' ? r.abort() : r.continue()))
-  await p.goto('http://127.0.0.1:4217/', { waitUntil: 'networkidle' })
+  await p.goto(process.env.RADIO_URL || 'http://127.0.0.1:4217/', { waitUntil: 'networkidle' })
   const shot = async (n) => {
     await p.waitForTimeout(320)
     await p.screenshot({ path: '/private/tmp/ifm-' + n + '.png', fullPage: true })
@@ -102,7 +102,7 @@ try {
   await click('International orange')
   await answer()
   await click('Next station')
-  await p.locator('.guide button').click()
+  await p.locator('.guide button').first().click()
   await shot('signal')
   await close()
   await click('New station')

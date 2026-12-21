@@ -19,12 +19,6 @@ export function clickSound(volume, tune = false) {
     player.start()
   } catch {}
 }
-export const post = (route, data, config) =>
-  fetch('/api/' + route, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-radio': config.hosted ? 'create' : config.token },
-    body: JSON.stringify(data),
-  })
 export function player(setState, progress, onEnd, onError) {
   let audio,
     current,

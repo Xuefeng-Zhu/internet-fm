@@ -2,16 +2,23 @@ import { broadcast, estimate, wiki } from './live.js'
 import { estimateVoice, inspectVoice, synthesize } from './speech.js'
 import { fromArticle } from '../src/program.js'
 
+import { desks, hosts, hostsByScene } from '../src/band.js'
+import { artCost } from './art.js'
 export const estimates = {
+  artwork: artCost,
+  live: estimate + estimateVoice(' '.repeat(450)),
+  ask: estimate + estimateVoice(' '.repeat(450)),
   monid: estimate + estimateVoice(' '.repeat(450)),
   wiki: estimateVoice(' '.repeat(480)),
   clip: estimateVoice(' '.repeat(520)),
 }
 
 export function parseTopic(method, body) {
-  if (!Object.hasOwn(estimates, method) || body?.estimate !== estimates[method]) return null
+  if (method === 'artwork' || !Object.hasOwn(estimates, method) || body?.estimate !== estimates[method])
+    return null
   const topic = typeof body.topic === 'string' && body.topic.trim()
-  if (!topic || topic.length > (method === 'clip' ? 520 : 80)) return null
+  if (method === 'live' && !desks.some((d) => d.id === topic)) return null
+  if (!topic || topic.length > (method === 'clip' ? 520 : method === 'ask' ? 245 : 80)) return null
   if (method === 'clip') {
     try {
       fromArticle(topic)
@@ -28,8 +35,11 @@ export async function prepare(method, topic) {
   return local
 }
 
-export async function record(topic, local, onId) {
-  const station = local || (await broadcast(topic))
-  const { bytes, receipt } = await synthesize(station.script, undefined, { onId })
-  return { bytes, station: { ...station, recording: receipt } }
+export async function record(topic, local, onId, options = {}) {
+  const station = local || (await broadcast(topic, undefined, options))
+  const host = options.host || hostsByScene[station.scene] || 'Echo'
+  options.report?.('voice', 'MiniMax · ' + host + ' is recording')
+  const { bytes, receipt } = await synthesize(station.script, hosts[host].voice, { onId })
+  options.report?.('voiceDone', host + ' · ' + (receipt.ms / 1000).toFixed(1) + ' seconds', receipt.cost)
+  return { bytes, station: { ...station, host, recording: receipt } }
 }

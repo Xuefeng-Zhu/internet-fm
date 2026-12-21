@@ -1,7 +1,21 @@
+export const instruments = {
+  tokyo: 'NightClock',
+  sea: 'Sonar',
+  market: 'RecipeMixer',
+  alps: 'RailWindow',
+  gate: 'TideTable',
+  aurora: 'SolarWind',
+  volcano: 'MagmaPressure',
+  space: 'Telescope',
+  history: 'TimeMachine',
+}
 export function compile(station, mode) {
   const g = station.game
   let pages = {
     listen: ['Broadcast', 'Scope', 'SoftKeys'],
+    hold: ['Hold'],
+    explore: [instruments[station.scene] || 'NightClock'],
+    scan: ['Scanner'],
     read: ['Transcript', 'Source'],
     game: [g.type, 'Confirm'],
     result: ['Receipt', 'Source'],
@@ -9,6 +23,9 @@ export function compile(station, mode) {
   if (!pages || !['Choice', 'Palette', 'Meter', 'Tide'].includes(g.type)) throw Error('Unknown program')
   const args = {
     Broadcast: [station.freq],
+    Hold: [],
+    Scanner: [],
+    [instruments[station.scene] || 'NightClock']: [100],
     Scope: [],
     SoftKeys: [],
     Transcript: [],
@@ -85,6 +102,9 @@ export function fromArticle(input) {
 }
 
 export function selectScene(text) {
+  if (/volcano|lava|eruption|magma/i.test(text)) return 'volcano'
+  if (/cosmos|galaxy|solar system|astronom|telescope|mars|jupiter|stars/i.test(text)) return 'space'
+  if (/ancient|history|historic|century|dynasty/i.test(text)) return 'history'
   if (/aurora|northern lights|night sky|space|planet/i.test(text)) return 'aurora'
   if (/ocean|sea\b|whale|water|blue|river/i.test(text)) return 'sea'
   if (/mountain|snow|alp|train|cold/i.test(text)) return 'alps'

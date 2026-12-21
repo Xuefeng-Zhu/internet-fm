@@ -1,0 +1,95 @@
+// This test never initiates provider purchases, including on the production website.
+import { chromium } from 'playwright-core'
+import assert from 'node:assert/strict'
+const url = process.env.RADIO_URL || 'http://127.0.0.1:4217/'
+const browser = await chromium.launch({ channel: 'chrome', headless: true })
+try {
+  const p = await browser.newPage({ viewport: { width: 1366, height: 840 } })
+  p.setDefaultTimeout(8000)
+  const errors = []
+  p.on('pageerror', (e) => errors.push(e.message))
+  p.on('response', (r) => {
+    if (r.status() >= 400) errors.push(r.url())
+  })
+  await p.route('**/api/**', (r) => {
+    if (r.request().method() === 'POST') {
+      errors.push(r.request().url())
+      return r.abort()
+    }
+    return r.continue()
+  })
+  await p.goto(url, { waitUntil: 'networkidle' })
+  const click = (name) => p.getByRole('button', { name, exact: true }).click()
+  const shot = async (name) => {
+    await p.waitForTimeout(330)
+    await p.screenshot({ path: '/private/tmp/ifm-' + name + '.png' })
+  }
+  const onAir = () => p.locator('.status').filter({ hasText: 'ON AIR' }).waitFor()
+  const progress = () => p.locator('.progress i').evaluate((el) => parseFloat(el.style.width))
+  await click('Next station')
+  await click('Play')
+  await onAir()
+  await p.waitForFunction(() => parseFloat(document.querySelector('.progress i').style.width) > 4)
+  const position = await progress()
+  await click('Hold broadcast')
+  await shot('hold')
+  await click('Ask the host')
+  await p.locator('dialog input').fill('What is a whale song?')
+  await click('Close')
+  await click('▶ Resume broadcast')
+  await onAir()
+  assert.ok((await progress()) >= position)
+  await click('Pause')
+  await p.locator('.labKey').click()
+  for (let i = 0; i < 12; i++) await p.keyboard.press('ArrowRight')
+  assert.match(await p.locator('.instrument').innerText(), /4,000 m/)
+  await shot('depth')
+  await click('Back to station')
+  await p.setViewportSize({ width: 390, height: 844 })
+  await p.locator('.guide').getByText('Share tape').click()
+  const share = await p.locator('dialog input').inputValue()
+  await p.locator('.sleeve img').evaluate((el) => el.decode())
+  await shot('share')
+  assert.equal(share, url + '?tape=sea')
+  await click('Close')
+  await click('Live channels')
+  assert.equal(await p.locator('.desks button').count(), 6)
+  await shot('channels')
+  await click('Close')
+  await click('New station')
+  await click('Paste text')
+  assert.equal(await p.getByRole('checkbox').isChecked(), false)
+  await click('Close')
+  const rail = await p.locator('.rail').boundingBox()
+  await p.mouse.move(rail.x + rail.width * 0.02, rail.y + 11)
+  await p.mouse.down()
+  await p.mouse.move(rail.x + rail.width * 0.145, rail.y + 11, { steps: 8 })
+  await p.getByText('Unknown signal').waitFor()
+  await shot('scan')
+  await p.mouse.up()
+  assert.equal(await p.locator('h1').textContent(), 'Ghost Frequency')
+  await click('Play')
+  await onAir()
+  await click('Pause')
+  await click('Station list')
+  await p.locator('summary').click()
+  assert.match(await p.locator('summary').innerText(), /1 \/ 6/)
+  await click('Close')
+  for (let i = 1; i <= 5; i++) {
+    await p.keyboard.press(String(i))
+    await p.locator('.labKey').click()
+    await p.locator('.instrumentBar input').fill('75')
+    await p.locator('.instrument strong').waitFor()
+    if (i === 4) await shot('market')
+    await p.locator('.instrumentBar button').click()
+    await p.locator('.confirm').waitFor()
+  }
+  await p.goto(share, { waitUntil: 'networkidle' })
+  assert.equal(await p.locator('h1').textContent(), 'Deep Blue')
+  assert.deepEqual(errors, [])
+  console.log(
+    'HOLD & resume, five instrument panels, hidden tuning, QR link, web desks and clipping privacy passed.',
+  )
+} finally {
+  await browser.close()
+}

@@ -1,0 +1,128 @@
+{
+  "ghost": {
+    "recording": {
+      "provider": "MiniMax via Monid",
+      "model": "speech-2.8-turbo",
+      "voice": "English_expressive_narrator",
+      "cost": 0.01056,
+      "ms": 12636
+    },
+    "sleeve": "/sleeves/ghost.jpg",
+    "art": {
+      "provider": "MiniMax image-01",
+      "cost": 0.0035
+    }
+  },
+  "capsule": {
+    "recording": {
+      "provider": "MiniMax via Monid",
+      "model": "speech-2.8-turbo",
+      "voice": "English_Graceful_Lady",
+      "cost": 0.01188,
+      "ms": 16992
+    },
+    "sleeve": "/sleeves/capsule.jpg",
+    "art": {
+      "provider": "MiniMax image-01",
+      "cost": 0.0035
+    }
+  },
+  "alien": {
+    "recording": {
+      "provider": "MiniMax via Monid",
+      "model": "speech-2.8-turbo",
+      "voice": "English_expressive_narrator",
+      "cost": 0.01188,
+      "ms": 13284
+    },
+    "sleeve": "/sleeves/alien.jpg",
+    "art": {
+      "provider": "MiniMax image-01",
+      "cost": 0.0035
+    }
+  },
+  "numbers": {
+    "recording": {
+      "provider": "MiniMax via Monid",
+      "model": "speech-2.8-turbo",
+      "voice": "English_Trustworth_Man",
+      "cost": 0.01224,
+      "ms": 11664
+    },
+    "sleeve": "/sleeves/numbers.jpg",
+    "art": {
+      "provider": "MiniMax image-01",
+      "cost": 0.0035
+    }
+  },
+  "midnight": {
+    "recording": {
+      "provider": "MiniMax via Monid",
+      "model": "speech-2.8-turbo",
+      "voice": "English_Graceful_Lady",
+      "cost": 0.01074,
+      "ms": 14328
+    },
+    "sleeve": "/sleeves/midnight.jpg",
+    "art": {
+      "provider": "MiniMax image-01",
+      "cost": 0.0035
+    }
+  },
+  "lost": {
+    "recording": {
+      "provider": "MiniMax via Monid",
+      "model": "speech-2.8-turbo",
+      "voice": "English_Upbeat_Woman",
+      "cost": 0.009,
+      "ms": 10800
+    },
+    "sleeve": "/sleeves/lost.jpg",
+    "art": {
+      "provider": "MiniMax image-01",
+      "cost": 0.0035
+    }
+  },
+  "tokyo": {
+    "sleeve": "/sleeves/tokyo.jpg",
+    "art": {
+      "provider": "MiniMax image-01",
+      "cost": 0.0035
+    }
+  },
+  "sea": {
+    "sleeve": "/sleeves/sea.jpg",
+    "art": {
+      "provider": "MiniMax image-01",
+      "cost": 0.0035
+    }
+  },
+  "alps": {
+    "sleeve": "/sleeves/alps.jpg",
+    "art": {
+      "provider": "MiniMax image-01",
+      "cost": 0.0035
+    }
+  },
+  "market": {
+    "sleeve": "/sleeves/market.jpg",
+    "art": {
+      "provider": "MiniMax image-01",
+      "cost": 0.0035
+    }
+  },
+  "gate": {
+    "sleeve": "/sleeves/gate.jpg",
+    "art": {
+      "provider": "MiniMax image-01",
+      "cost": 0.0035
+    }
+  },
+  "aurora": {
+    "sleeve": "/sleeves/aurora.jpg",
+    "art": {
+      "provider": "MiniMax image-01",
+      "cost": 0.0035
+    }
+  }
+}
