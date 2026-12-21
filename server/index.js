@@ -1,3 +1,4 @@
+import { episodeEstimate } from './adventure.js'
 import { handler } from '../api/[method].js'
 import { mp3 } from './media.js'
 import { createServer } from 'node:http'
@@ -9,7 +10,8 @@ import { key } from './account.js'
 const port = Number(process.env.PORT || 4217)
 const dev = process.argv.includes('--dev')
 const vite =
-  dev && (await (await import('vite')).createServer({ server: { middlewareMode: true, hmr: false } }))
+  dev &&
+  (await (await import('vite')).createServer({ server: { middlewareMode: true, hmr: false } }))
 const types = {
   jpg: 'image/jpeg',
   html: 'text/html',
@@ -91,7 +93,7 @@ export function makeServer({ generate = produce, enabled = !!key } = {}) {
         },
       })(req, res)
     }
-    if (path === '/api/status') return send(200, { enabled, estimates, token })
+    if (path === '/api/status') return send(200, { enabled, estimates, token, episodeEstimate })
     if (path.startsWith('/api/')) {
       if (
         !enabled ||

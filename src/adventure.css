@@ -1,0 +1,480 @@
+nav .moon-key {
+  color: #ae3917;
+}
+.moon-key svg {
+  fill: #fcaf53;
+}
+.quest-entry,
+.moon-link,
+.save-row {
+  display: flex;
+  width: 100%;
+  justify-content: flex-start;
+  gap: 12px;
+  font-weight: 650;
+  padding: 15px 18px;
+  background: #172e30;
+  color: #fffcdf;
+  border-radius: 12px;
+  margin-bottom: 18px;
+  text-align: left;
+}
+.quest-entry svg:last-child,
+.moon-link svg:last-child,
+.save-row svg:last-child {
+  margin-left: auto;
+}
+.moon-link {
+  background: #fbdfb2;
+  color: #3b2922;
+  margin: 24px 0 0;
+}
+main.crew-lobby {
+  padding: 5vw;
+  justify-content: flex-start;
+}
+.crew-lobby > section {
+  width: min(540px, 100%);
+  padding: clamp(18px, 4vw, 36px);
+  background: #fffaf0;
+  border: 1px solid #dcd5c5;
+  border-radius: 19px;
+  box-shadow: 0 10px 36px #32261517;
+}
+.crew-kicker,
+.save-row small {
+  font: 12px var(--mono);
+  letter-spacing: 0.04em;
+}
+.save-row small {
+  display: block;
+  margin-top: 5px;
+  color: #88f2d8;
+}
+.crew-lobby h1 {
+  letter-spacing: -0.045em;
+  font-size: clamp(25px, 4vw, 36px);
+  margin: 12px 0 24px;
+}
+.crew-lobby p {
+  color: #615c56;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.crew-lobby input {
+  background: white;
+  font-size: 17px;
+  padding: 15px 10px;
+  border-radius: 8px;
+  border: 1px solid #c9c2b4;
+  width: 100%;
+  margin: 10px 0 20px;
+}
+.crew-lobby .action {
+  width: 100%;
+}
+.crew-lobby .deck {
+  color: #252828;
+}
+.adventure .crew {
+  --u: 1cqw;
+  height: calc(27.8 * var(--u));
+  background: radial-gradient(ellipse at 90% 0, #173f49, transparent 72%), #111d2b;
+  font: calc(1.48 * var(--u)) var(--mono);
+  padding: calc(1.5 * var(--u)) calc(1.75 * var(--u));
+  display: flex;
+  flex-direction: column;
+  gap: calc(0.7 * var(--u));
+  color: #e4f6f7;
+}
+.screen.crew:before {
+  background: repeating-linear-gradient(transparent 0 3px, #0001 3px 4px);
+}
+.crew .crew-top,
+.crew-pair,
+.crew-choice,
+.crew-mode,
+.crew-ticks,
+.crew-strip,
+.crew-locked {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.crew .crew-top {
+  height: auto;
+  text-transform: uppercase;
+  color: #ffc178;
+  letter-spacing: 0.06em;
+  font-size: 1.01em;
+  gap: 1em;
+}
+.crew-top span,
+.crew-pair span,
+.crew-strip span,
+.crew-mode span,
+.crew-choice span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.crew-top b {
+  font-weight: 500;
+  white-space: nowrap;
+}
+.crew-top i {
+  display: inline-block;
+  vertical-align: middle;
+  background: #fadeaf;
+  width: 0.65em;
+  height: 0.65em;
+  border-radius: 50%;
+  margin-right: 0.36em;
+}
+.crew-top .is-on {
+  background: #ff663b;
+  box-shadow: 0 0 0.7em #ff603a;
+  animation: crew-play 1.4s infinite;
+}
+.crew-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  grid-template-rows: 1fr auto auto;
+  gap: 0.55em 1.6em;
+  min-height: 0;
+}
+.crew-dial,
+.crew-meter {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  min-height: 0;
+}
+.crew .crew-pair {
+  font-size: 1.05em;
+  gap: 0.5em;
+}
+.crew-pair strong {
+  font-size: 1.5em;
+  color: #ffedbd;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.crew-pair em {
+  font-size: 0.61em;
+  font-style: normal;
+  color: #8df4d5;
+}
+.crew-meter {
+  grid-area: 1/2/3/3;
+  color: #88f2d1;
+}
+.crew-meter span:last-child {
+  font-size: 0.94em;
+  color: #c7ded9;
+}
+.crew .crew-scope {
+  width: 100%;
+  height: calc(8.3 * var(--u));
+  min-height: 0;
+  filter: drop-shadow(0 0 4px #6bf8c94d);
+}
+.crew input {
+  width: 100%;
+  margin: 0;
+  accent-color: #ffc470;
+  cursor: pointer;
+}
+.crew .crew-ticks {
+  gap: 0.18em;
+}
+.crew button {
+  font: inherit;
+  line-height: 1.15;
+  padding: 0.48em 0.76em;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-radius: 0.4em;
+}
+.crew-ticks button {
+  display: block;
+  font-size: 0.9em;
+  padding: 0.4em 0.15em;
+  flex: 1;
+}
+.crew button[aria-pressed='true'],
+.crew button.crew-fire {
+  background: #ffca7b;
+  border-color: #ffca7b;
+  color: #21251c;
+}
+.crew-mode,
+.crew-locked {
+  gap: 0.45em;
+  justify-content: flex-start;
+  min-height: 2.3em;
+  color: #b7d0cd;
+}
+.crew-mode span {
+  margin-right: auto;
+}
+.crew-mode,
+.crew-choice button {
+  animation: crew-unlock 0.27s ease-out;
+}
+.crew-choice {
+  grid-column: 1/-1;
+  gap: 0.5em;
+  border-top: 1px solid #a3dbd14d;
+  padding-top: 0.62em;
+  min-height: 3.05em;
+}
+.crew-choice span {
+  margin-right: auto;
+}
+.crew-choice strong {
+  font-weight: 500;
+  color: #ffdfa2;
+}
+.crew .crew-route {
+  color: #98ffdc;
+  border-color: #93fdd598;
+  background: #15403c;
+  max-width: 35%;
+  display: block;
+}
+.crew .crew-route:hover {
+  background: #a9f8d9;
+  color: #183c35;
+}
+.crew-strip {
+  height: 5.35cqw;
+  margin-top: 1.65cqw;
+  border-radius: 0.8cqw;
+  padding: 0 1.35cqw;
+  font: 1.48cqw var(--mono);
+  color: #b3f6de;
+  background: #242221;
+  box-shadow:
+    0 0.2cqw 0.1cqw #fff9,
+    inset 0 0.3cqw 0.5cqw #111;
+  gap: 1.1cqw;
+}
+.crew-strip em {
+  margin-left: auto;
+  font-style: normal;
+  color: #ffba71;
+  white-space: nowrap;
+}
+.moon-icon {
+  width: 2.5cqw;
+  aspect-ratio: 1;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 33% 33%, #ab947a 0 12%, transparent 13%),
+    radial-gradient(circle at 53% 70%, #b49d83 0 16%, transparent 17%), #ffe2ae;
+  box-shadow: inset -0.8cqw -0.1cqw #655851;
+}
+.mission-source pre {
+  overflow: auto;
+  max-height: 43vh;
+  line-height: 1.53;
+}
+.mission-source pre span.lit {
+  background: #215249;
+  color: #beffe5;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.mission-source b {
+  color: #ffb868;
+}
+.mission-source .lang-head small {
+  text-transform: uppercase;
+}
+.mission-log {
+  font: clamp(12px, 0.95vw, 16px) var(--mono);
+  color: #ffc179;
+  margin-bottom: 0.76em;
+}
+.mission-source small svg {
+  vertical-align: middle;
+}
+.screen .crew-transfer,
+.screen .crew-pause {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  text-align: center;
+  gap: 0.64em;
+}
+.crew-transfer span {
+  letter-spacing: 0.2em;
+  color: #85efd0;
+}
+.crew-transfer strong {
+  font-size: 1.53em;
+}
+.crew-transfer small {
+  font-size: 1em;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.crew-meterline {
+  width: 72%;
+  height: 1.7em;
+  max-height: 5cqw;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 4px, #142536 4px 7px),
+    linear-gradient(90deg, #61cdaf, #ffd87a, #61cdaf);
+  mask: radial-gradient(ellipse at center, #000 35%, transparent 78%);
+  animation: crew-play 0.55s infinite alternate;
+}
+.crew .crew-pause {
+  position: absolute;
+  inset: 0;
+  font-size: 1.4em;
+  background: #0d1928f7;
+  z-index: 4;
+}
+.adventure .crew-guide {
+  width: min(100%, 110vh);
+  margin: 24px auto 0;
+  color: #554e47;
+  white-space: normal;
+  gap: 15px;
+  justify-content: space-between;
+  display: flex;
+  flex-wrap: wrap;
+  font-size: clamp(13px, 1.12vw, 18px);
+}
+.adventure .crew-guide span {
+  display: block;
+  flex: 1 1 65%;
+  line-height: 1.4;
+}
+.crew-guide strong {
+  font-size: 14px;
+  color: #a52f14;
+}
+.crew-guide button {
+  white-space: nowrap;
+}
+@keyframes crew-unlock {
+  from {
+    opacity: 0.1;
+    transform: translateY(4px);
+  }
+}
+@keyframes crew-play {
+  50% {
+    opacity: 0.54;
+  }
+}
+@media (max-width: 1130px) {
+  header nav {
+    gap: 13px;
+  }
+}
+@media (max-width: 1020px) {
+  nav .moon-key span {
+    display: none;
+  }
+}
+@media (max-width: 980px) {
+  .adventure .crew-guide {
+    width: min(91vw, 780px);
+    margin-bottom: 22px;
+  }
+}
+@media (max-width: 670px) and (orientation: portrait) {
+  .adventure .crew {
+    --u: 1.84cqw;
+    height: 54cqw;
+    font-size: 2.95cqw;
+  }
+  .crew-grid {
+    gap: 0.65em 0.85em;
+  }
+  .crew button {
+    padding: 0.55em 0.53em;
+  }
+  .crew-ticks button {
+    padding: 0.6em 0.1em;
+    font-size: 0.82em;
+  }
+  .crew .crew-pair {
+    font-size: 0.96em;
+  }
+  .crew-meter span:last-child {
+    font-size: 0.83em;
+  }
+  .crew-strip {
+    font-size: 2.6cqw;
+    height: 9cqw;
+    padding: 0 2cqw;
+    gap: 2cqw;
+  }
+  .moon-icon {
+    width: 4.2cqw;
+  }
+  .adventure .crew-guide {
+    max-width: 470px;
+  }
+  .crew-header .wordmark {
+    font-size: clamp(15px, 5vw, 22px);
+  }
+  header nav {
+    gap: clamp(5px, 2.5vw, 13px);
+  }
+  header .wordmark img {
+    width: 25px;
+  }
+}
+@media (max-width: 380px) {
+  header {
+    padding-left: 2.5vw;
+    padding-right: 2.5vw;
+  }
+  header nav {
+    gap: 6px;
+  }
+  header nav button {
+    font-size: 13px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .crew * {
+    animation: none !important;
+  }
+}
+
+.crew .crew-key,
+.crew .crew-end,
+.crew .saved-reply {
+  background: #ffe1a3;
+  color: #1c2328;
+  font-weight: 600;
+}
+.crew .crew-key {
+  letter-spacing: 0.09em;
+  padding-inline: 1.7em;
+}
+.crew .crew-key:active {
+  transform: translateY(2px);
+}
+.crew-grid .crew-choice .crew-route {
+  max-width: 32%;
+}
+
+.save-row span {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.crew-lobby .save-row svg {
+  flex-shrink: 0;
+}

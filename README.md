@@ -4,6 +4,18 @@
 
 One minute the dial is a radio tuner. The next it takes you 4,000 metres into the abyss. Internet FM is a playable web receiver built for the [OpenUI Wildcard track](https://www.burnthechat.com/). You can listen, interrupt a host, ask for evidence and send a friend the same listening challenge. No account or listener API key is required.
 
+## [Play Moon Rescue](https://internet-fm.vercel.app/?adventure=moon)
+
+Press Play, turn Tuning to **95.4** and watch the highlighted OpenUI condition unlock Power. Select **Morse**, switch from Eco to Boost and press **Link**. The same signal now costs 92% of the battery. The next instrument arrives before its voice. Try its controls while Luna records a reply to your decision. In a Keys episode, tap out SOS, plus coordinates if you have enough charge. Finish or choose a route and keep going.
+
+[Start an adventure](https://internet-fm.vercel.app/?adventure=new) with your own fictional premise. Every custom opening and continuation uses the studio. Moon Rescue starts with a saved Gemini program and Monid recording. At the daily limit, the exact 95.4 / Morse / Boost result can also play a separately labeled saved reply from an earlier run. The original adventure remains in [My tapes](https://internet-fm.vercel.app/?adventure=tapes) for live continuation. These saves only work in this browser.
+
+**What OpenUI does.** Gemini writes five OpenUI Lang assignments. The receiver supplies a root and two initial state fields. The OpenUI renderer binds the physical dial and secondary control, evaluates their shared score, cost, unlock and submission expressions, and sends the selected actions back to the receiver. React supplies reusable instruments and retains the unlock. The validator checks a restricted grammar and evaluates all ten input pairs with the OpenUI runtime. Changing the program can change the unlock, meter, goal, routes and which actions win. See `src/mission.js`, `src/MissionPanel.jsx` and `test/mission.test.js`.
+
+**What gets generated.** Selecting a route requests the next instrument while the current controls stay live. Confirming fixes the result. The server chooses a reachable target for the remaining charge and asks Gemini for a response, then streams the validated chapter and the complete Monid MP3 as separate events. A missing voice leaves the transcript playable. An episode starting at 15% or less earns a 25-point rescue cell if you finish with power left. Reaching zero ends the run. There is no episode count limit.
+
+**Costs and recovery.** One custom opening uses one broadcast. Preparing a continuation uses a screen edit and holds a broadcast slot for ten minutes. Confirming consumes that slot or requests a fresh slot after expiry. The shared limits below still apply. Retrying an interrupted stage uses the same request ID. The hosted studio privately caches results for recovery for one day. Never include personal information. Topics, recent decisions and the previous chapter inform generation. A saved game stores the latest program, controls, result and up to four recent decisions in the browser. Clearing site data deletes saves. Resume from My tapes after the next UTC reset.
+
 ## Watch OpenUI change the radio
 
 Open the [pendulum](https://internet-fm.vercel.app/?tape=pendulum) and press Play. This saved Monid broadcast includes the original Gemini-generated OpenUI Lang program. Turn Tuning to 1 m. The source highlights the input, output and note driving the screen. Check the answer.
@@ -51,6 +63,7 @@ npm start
 npm run smoke
 npm run wildcard
 node test/panel.js
+node test/adventure.js
 ```
 
 Open [the local receiver](http://127.0.0.1:4217). For development use `npm run dev`. The browser checks block all API purchases. The smoke and wildcard tests accept RADIO_URL with a trailing slash. The separate `node test/live.js --paid` test creates a real shared station. Add `--live` for an hourly edition and replay, or `--ask` for a spoken follow-up. These tests and the explicit recording scripts can spend credits.

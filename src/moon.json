@@ -1,0 +1,13 @@
+{
+  "title": "Moon Rescue",
+  "line": "Mayday, Mission Control. This is Luna. Lock onto our lunar beacon, set your transmit power, and send back a quick reply in Morse or Voice before the comms window closes.",
+  "code": "root = Mission([dial, aux, meter, send])\n$dial = 0\n$mode = 0\ndial = Dial(\"Freq\", [\"95.2\",\"95.3\",\"95.4\",\"95.5\",\"95.6\"], $dial)\naux = Switch(\"Power\", [\"Eco\",\"Boost\"], $mode, $dial == 2)\nlevel = [19,44,74,63,29][$dial] + 22 * $mode\nmeter = Wave(\"Signal\", level, 20 + 72 * $mode)\nsend = Dispatch(\"Link\", level >= 72, [\"Morse\",\"Voice\"])",
+  "recording": {
+    "provider": "MiniMax via Monid",
+    "model": "speech-2.8-turbo",
+    "voice": "English_Graceful_Lady",
+    "cost": 0.01014,
+    "ms": 14616
+  },
+  "audio": "/audio/moon.mp3"
+}

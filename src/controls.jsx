@@ -75,6 +75,8 @@ function Knob({ label, value, max, change, press, rotation, step = 1, icon, swee
 export function Controls({
   playing,
   patchMax,
+  adventure,
+  setStep,
   state,
   onPlay,
   volume,
@@ -112,32 +114,46 @@ export function Controls({
         icon={volume ? <Volume2 /> : <VolumeX />}
       />
       <div className="transport">
-        <button aria-label="Previous station" onClick={() => tune(-1)}>
+        <button
+          aria-label={adventure ? 'Previous setting' : 'Previous station'}
+          onClick={() => tune(-1)}
+        >
           <SkipBack />
         </button>
         <button aria-label={playing ? 'Pause' : 'Play'} className="play" onClick={onPlay}>
           {state === 'loading' ? <LoaderCircle className="spin" /> : playing ? <Pause /> : <Play />}
         </button>
-        <button aria-label="Next station" onClick={() => tune(1)}>
+        <button aria-label={adventure ? 'Next setting' : 'Next station'} onClick={() => tune(1)}>
           <SkipForward />
         </button>
       </div>
       <div className="presets">
-        <div className="legend">Presets</div>
+        <div className="legend">{adventure ? 'Dial steps' : 'Presets'}</div>
         <div className="keybed">
-          {stations
-            .filter((s) => s.slot)
-            .map((s, i) => (
-              <button
-                key={s.id}
-                title={s.title}
-                aria-label={'Preset ' + (i + 1) + ' ' + s.title}
-                aria-pressed={s === station}
-                onClick={() => tune(stations.indexOf(s) - stations.indexOf(station))}
-              >
-                {i + 1}
-              </button>
-            ))}
+          {adventure
+            ? [0, 1, 2, 3, 4].map((i) => (
+                <button
+                  key={i}
+                  aria-pressed={idx === i}
+                  onClick={() => setStep(i)}
+                  aria-label={'Step ' + (i + 1)}
+                >
+                  {i + 1}
+                </button>
+              ))
+            : stations
+                .filter((s) => s.slot)
+                .map((s, i) => (
+                  <button
+                    key={s.id}
+                    title={s.title}
+                    aria-label={'Preset ' + (i + 1) + ' ' + s.title}
+                    aria-pressed={s === station}
+                    onClick={() => tune(stations.indexOf(s) - stations.indexOf(station))}
+                  >
+                    {i + 1}
+                  </button>
+                ))}
         </div>
       </div>
       <Knob
@@ -208,7 +224,10 @@ export function Scale({ stations, s, select, scan, preview, release }) {
         ))}
         <div
           className="needle"
-          style={{ transition: scan ? 'none' : undefined, left: ((scan?.f ?? s.freq) - 88) * 5 + '%' }}
+          style={{
+            transition: scan ? 'none' : undefined,
+            left: ((scan?.f ?? s.freq) - 88) * 5 + '%',
+          }}
         />
       </div>
     </div>

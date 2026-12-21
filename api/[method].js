@@ -1,3 +1,4 @@
+import { adventure, episodeEstimate } from '../server/adventure.js'
 import { panelFor } from '../server/live.js'
 import { validatePanel } from '../src/panel.js'
 import { key } from '../server/account.js'
@@ -9,7 +10,8 @@ import { desks, hosts } from '../src/band.js'
 import { compile } from '../src/program.js'
 const available = !!key && !!(process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID)
 const messages = {
-  edits: 'This network has used its two daily screen changes. Your previous screen is still available.',
+  edits:
+    'This network has used its two daily screen changes. Your previous screen is still available.',
   daily: 'Today’s free station slots are full. Try again after midnight UTC or play a preset.',
   visitor: 'This network has used its four free stations today. Try again after midnight UTC.',
   duplicate: 'This show was recently requested. Check Stations or try again in four minutes.',
@@ -32,7 +34,8 @@ export function handler({
     const url = new URL(req.url, 'https://radio.invalid')
     const method = url.pathname.slice(5)
     if (req.method === 'GET') {
-      if (method === 'status') return res.json({ hosted: true, enabled, estimates, limits })
+      if (method === 'status')
+        return res.json({ hosted: true, enabled, estimates, limits, episodeEstimate })
       const id = url.searchParams.get('id')
       if (method === 'tape') {
         const data = await readTape(id).catch(() => null)
@@ -49,7 +52,9 @@ export function handler({
       }
     }
     if (!enabled)
-      return res.status(503).json({ error: 'New stations are temporarily unavailable. Try a preset.' })
+      return res
+        .status(503)
+        .json({ error: 'New stations are temporarily unavailable. Try a preset.' })
     if (
       req.method !== 'POST' ||
       !req.headers.host ||
@@ -58,6 +63,32 @@ export function handler({
       req.headers['x-radio'] !== 'create'
     )
       return res.status(403).json({ error: 'Create a station on the Internet FM website.' })
+    if (method === 'adventure') {
+      if (req.headers.accept !== 'application/x-ndjson')
+        return res.status(400).json({ error: 'Use the radio.' })
+      res.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8')
+      const emit = (event) => {
+        if (!res.destroyed) res.write(JSON.stringify(event) + '\n')
+      }
+      try {
+        const result = await adventure(req.body, {
+          claim,
+          ip: req.headers['x-real-ip'] || req.socket?.remoteAddress || 'unknown',
+          report: (step, label) => emit({ point: { step, label } }),
+          publish: (program) => emit({ program }),
+        })
+        emit({ result })
+      } catch (e) {
+        console.error('Adventure studio unavailable', e.name)
+        emit({
+          result: {
+            error: 'Studio connection lost. Reconnect to check your episode.',
+            pending: true,
+          },
+        })
+      }
+      return res.end()
+    }
     const topic = parseTopic(method, req.body)
     if (!topic) return res.status(400).json({ error: 'Check your topic or story and try again.' })
     const revision = method === 'redesign'
@@ -128,7 +159,10 @@ export function handler({
       }
       if (revision) {
         stage = 'design'
-        const panel = await panelFor({ script: context, previous, request: topic }, { report, publish })
+        const panel = await panelFor(
+          { script: context, previous, request: topic },
+          { report, publish },
+        )
         if (!panel.lang) throw Error('No valid screen')
         return done({ lang: panel.lang, receipts: panel.receipts.map(publicReceipt), trace })
       }

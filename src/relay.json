@@ -1,0 +1,23 @@
+{
+  "chapter": {
+    "title": "Lunar SOS relay",
+    "line": "Morse and Boost locked at eight percent left. Tune the Band through lunar static and ping the beacon before the relay fades.",
+    "code": "root = Mission([dial, aux, meter, send])\n$dial = 0\n$mode = 0\ndial = Dial(\"Band\", [\"K1\",\"K2\",\"K3\",\"K4\",\"K5\"], $dial)\naux = Switch(\"Amp\", [\"Norm\",\"Boost\"], $mode, $dial == 3)\nlevel = [20,42,58,76,34][$dial] + 21 * $mode\nmeter = Keys(\"Signal\", level, 12 + 24 * $mode)\nsend = Dispatch(\"Ping\", level >= 77, [\"Rover\",\"Dock\"])",
+    "recording": {
+      "provider": "MiniMax via Monid",
+      "model": "speech-2.8-turbo",
+      "voice": "English_Graceful_Lady",
+      "cost": 0.00744,
+      "ms": 10008
+    },
+    "audio": "/audio/relay.mp3"
+  },
+  "result": {
+    "path": "Morse",
+    "dial": "95.4",
+    "mode": "Boost",
+    "level": 96,
+    "energy": 8,
+    "spent": 92
+  }
+}

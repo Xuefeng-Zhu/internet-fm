@@ -1,7 +1,7 @@
 import { Lab, LangView, ProgramPreview, ChangeScreen } from './Lab.jsx'
 import { validatePanel } from './panel.js'
 import demo from './pendulum.json'
-import { CodeXml } from 'lucide-react'
+import { Moon, CodeXml } from 'lucide-react'
 import { RecordingDeck } from './RecordingDeck.jsx'
 import { saveRecording, topicId } from './recordings.js'
 import React, { useState, useEffect, useRef } from 'react'
@@ -11,6 +11,7 @@ import '@fontsource-variable/dm-sans'
 import '@fontsource/ibm-plex-mono/500.css'
 import './style.css'
 import './wildcard.css'
+import './adventure.css'
 import { ambience, unlockAudio } from './soundscape.js'
 import { build } from './service.js'
 import { mysteries, Secrets, Share, Trace, Ask, Live, sleeve } from './studio.jsx'
@@ -289,12 +290,14 @@ function InfoPanel({ s, lang }) {
       )}
       {s.published && <p>Source published {new Date(s.published).toLocaleString()}</p>}
       {s.cached && (
-        <p>Replayed from this hour’s archive at no extra charge. Original production details below.</p>
+        <p>
+          Replayed from this hour’s archive at no extra charge. Original production details below.
+        </p>
       )}
       <Trace steps={s.trace} />
       <p>
-        MiniMax speech via Monid · {s.recording.voice.replace(/^English_/, '').replaceAll('_', ' ')} ·{' '}
-        {s.recording.cost == null ? 'Check Monid billing' : '$' + s.recording.cost.toFixed(5)}
+        MiniMax speech via Monid · {s.recording.voice.replace(/^English_/, '').replaceAll('_', ' ')}{' '}
+        · {s.recording.cost == null ? 'Check Monid billing' : '$' + s.recording.cost.toFixed(5)}
         <br />
         {s.slot
           ? 'Original music · saved broadcast'
@@ -510,7 +513,9 @@ function App() {
   }
   const tune = (delta) =>
     select(
-      stations[(((stations.indexOf(s) + delta) % stations.length) + stations.length) % stations.length],
+      stations[
+        (((stations.indexOf(s) + delta) % stations.length) + stations.length) % stations.length
+      ],
     )
   function dial(v) {
     respond('')
@@ -586,7 +591,9 @@ function App() {
     setModal(name)
   }
   function complete(item, play = true) {
-    const existing = custom.find((x) => x.audio === item.audio || (item.tape && x.tape === item.tape))
+    const existing = custom.find(
+      (x) => x.audio === item.audio || (item.tape && x.tape === item.tape),
+    )
     if (existing) return select(existing, play)
     const freq =
       desks.find((d) => d.id === item.desk)?.freq ||
@@ -641,6 +648,14 @@ function App() {
         </div>
         <nav>
           <button
+            className="moon-key"
+            aria-label="Moon Rescue"
+            onClick={() => location.assign('?adventure=moon')}
+          >
+            <Moon />
+            <span>Moon Rescue</span>
+          </button>
+          <button
             className="inspect-key"
             aria-label="OpenUI source"
             aria-pressed={transparent}
@@ -649,7 +664,11 @@ function App() {
             <CodeXml />
             <span>OpenUI</span>
           </button>
-          <button aria-label="Live channels" className="liveKey" onClick={() => popup('Live channels')}>
+          <button
+            aria-label="Live channels"
+            className="liveKey"
+            onClick={() => popup('Live channels')}
+          >
             <Radio /> <span>Live</span>
           </button>
           <button aria-label="Station list" onClick={() => popup('Stations')}>
@@ -679,7 +698,9 @@ function App() {
             <div className="lang-actions">
               {detail && !patch && <button onClick={() => open('explore')}>Show AI screen</button>}
               {!detail && <button onClick={() => select(demo, true)}>Play AI example</button>}
-              {mode !== 'hold' && <button onClick={() => popup('Change screen')}>Change screen</button>}
+              {mode !== 'hold' && (
+                <button onClick={() => popup('Change screen')}>Change screen</button>
+              )}
               {edits.length > 0 && (
                 <button
                   onClick={() => {
@@ -798,7 +819,13 @@ function App() {
                 <kbd>
                   <ArrowRight />
                 </kbd>
-                {patch ? 'Adjust' : mode === 'game' ? 'Choose' : mode === 'explore' ? 'Explore' : 'Tune'}
+                {patch
+                  ? 'Adjust'
+                  : mode === 'game'
+                    ? 'Choose'
+                    : mode === 'explore'
+                      ? 'Explore'
+                      : 'Tune'}
               </span>
               <span>
                 <kbd>{mode === 'game' || patch ? 'Enter' : 'Space'}</kbd>
@@ -827,6 +854,16 @@ function App() {
             if (!busy) setModal('')
           }}
         >
+          {modal === 'New station' && !busy && (
+            <button className="quest-entry" onClick={() => location.assign('?adventure=new')}>
+              <Radio /> Create an interactive adventure <ArrowRight />
+            </button>
+          )}
+          {modal === 'My tapes' && (
+            <button className="quest-entry" onClick={() => location.assign('?adventure=tapes')}>
+              <CassetteTape /> Adventure saves <ArrowRight />
+            </button>
+          )}
           {modal === 'New station' ? (
             custom.filter((x) => !x.desk).length >= 13 ? (
               <p>All thirteen custom frequencies are in use.</p>
@@ -836,7 +873,9 @@ function App() {
           ) : modal === 'Share tape' ? (
             <>
               {edits.length > 0 && (
-                <p>Sharing the original recording and screen. Personal changes stay in this browser.</p>
+                <p>
+                  Sharing the original recording and screen. Personal changes stay in this browser.
+                </p>
               )}
               <Share s={s} />
             </>
@@ -857,7 +896,17 @@ function App() {
             />
           ) : modal === 'Ask the host' ? (
             <Ask
-              {...{ config, busy, setBusy, s, initial: question, resume, volume, previous: lang, apply }}
+              {...{
+                config,
+                busy,
+                setBusy,
+                s,
+                initial: question,
+                resume,
+                volume,
+                previous: lang,
+                apply,
+              }}
             />
           ) : modal === 'Signal info' ? (
             <InfoPanel s={s} lang={lang} />
@@ -865,7 +914,11 @@ function App() {
             <>
               {modal === 'Stations' && (
                 <Secrets
-                  {...{ available, select, found: found.filter((x) => x !== 'aurora' && x !== demo.id) }}
+                  {...{
+                    available,
+                    select,
+                    found: found.filter((x) => x !== 'aurora' && x !== demo.id),
+                  }}
                 />
               )}
               <Collection
@@ -881,4 +934,14 @@ function App() {
     </>
   )
 }
-createRoot(document.getElementById('root')).render(<App />)
+const id = new URLSearchParams(location.search).get('adventure')
+const Adventure = React.lazy(() => import('./Adventure.jsx'))
+createRoot(document.getElementById('root')).render(
+  id ? (
+    <React.Suspense fallback={<main>Tuning in…</main>}>
+      <Adventure id={id} />
+    </React.Suspense>
+  ) : (
+    <App />
+  ),
+)

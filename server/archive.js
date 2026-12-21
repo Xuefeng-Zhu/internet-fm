@@ -75,3 +75,17 @@ export async function archive(data, art, hour) {
   if (hour) await write(hour + '.index', tape, 'text/plain', 1)
   return copy
 }
+
+// Private, unguessable stage IDs. Never exposed through tape lookup.
+export const stages = {
+  async get(id) {
+    const data = await read('mission-' + id + '.json')
+    return data && JSON.parse(data.toString())
+  },
+  async put(id, data) {
+    return write('mission-' + id + '.json', JSON.stringify(data), 'application/json', 1)
+  },
+  async lock(id) {
+    return lockEdition('mission-' + id)
+  },
+}

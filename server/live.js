@@ -49,7 +49,10 @@ function inspect(tool, info) {
   if (
     info?.provider !== tool.provider ||
     info.endpoint !== tool.endpoint ||
-    !(isDeepStrictEqual(info.price, rate) || (tool === search && isDeepStrictEqual(info.price, tier)))
+    !(
+      isDeepStrictEqual(info.price, rate) ||
+      (tool === search && isDeepStrictEqual(info.price, tier))
+    )
   )
     throw Error('Unexpected Monid quote')
 }
@@ -139,6 +142,10 @@ export function decodeShow(raw, sources, { question, report = () => {} } = {}) {
   throw Error('Invalid broadcast')
 }
 
+export async function missionWriter() {
+  inspect(compose, await api('inspect', identity(compose)))
+  return (prompt) => run(compose, { queryParams: { prompt } }, api)
+}
 export async function panelFor(data, options = {}, request = api) {
   await inspect(compose, await request('inspect', identity(compose)))
   return generatePanel(
@@ -188,7 +195,9 @@ export async function broadcast(
   }
   if (!sources.length) throw Error('No evidence')
   report('write', 'Gemini · ' + sources.length + ' sources · ' + sources[0].source, a.receipt.cost)
-  const direction = host ? 'Host ' + host + ' speaks in this style: ' + hosts[host].style + '. ' : ''
+  const direction = host
+    ? 'Host ' + host + ' speaks in this style: ' + hosts[host].style + '. '
+    : ''
   const framing = desk
     ? 'Produce an edition of ' +
       desk.name +

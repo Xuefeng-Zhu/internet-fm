@@ -43,6 +43,8 @@ const store = {
 // generation keeps its reservation, including across deployments and cold starts.
 export async function reserve(ip, method, topic, db = store, now = Date.now()) {
   const path = 'usage/' + new Date(now).toISOString().slice(0, 10) + '.json'
+  const prepare = method === 'prepare'
+  const episode = prepare || method === 'resolve' || method === 'start'
   for (let i = 0; i < 5; i++) {
     const current = await db.load(path)
     const data = current?.data || { salt: randomUUID(), attempts: [] }
@@ -52,13 +54,33 @@ export async function reserve(ip, method, topic, db = store, now = Date.now()) {
         .digest('hex')
     const visitor = hash(ip)
     const request = hash(ip, method, topic)
-    if (data.attempts.length >= limits.site) return 'daily'
+    // Reserve the voice slot alongside the draft. Only unused holds expire.
+    data.attempts = data.attempts.filter((x) => !x.until || x.until > now)
+    const ticket = episode ? hash(ip, 'episode', topic) : null
+    if (episode && data.attempts.some((x) => x.request === request)) return 'duplicate'
+    if (method === 'resolve') {
+      const hold = data.attempts.find((x) => x.ticket === ticket && x.until)
+      if (hold) {
+        Object.assign(hold, { request, at: now })
+        delete hold.until
+        if (await db.save(path, data, current?.etag)) return 'ok'
+        await sleep(40 + i * 75)
+        continue
+      }
+    }
+    if (data.attempts.length + (prepare ? 2 : 1) > limits.site) return 'daily'
     if (method === 'live' && data.attempts.some((x) => x.channel === topic)) return 'busy'
-    const edit = method === 'redesign'
+    const edit = prepare || method === 'redesign'
     const own = data.attempts.filter((x) => x.visitor === visitor && !!x.edit === edit)
     if (edit && own.length >= limits.redesign) return 'edits'
+    if (
+      prepare &&
+      data.attempts.filter((x) => x.visitor === visitor && !x.edit).length >= limits.visitor
+    )
+      return 'visitor'
     if (own.length >= limits.visitor) return 'visitor'
     if (own.some((x) => x.request === request && now - x.at < 240000)) return 'duplicate'
+    if (prepare) data.attempts.push({ visitor, ticket, at: now, until: now + 600000 })
     data.attempts.push({
       visitor,
       request,
