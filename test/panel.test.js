@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { validatePanel } from '../src/panel.js'
 import { generatePanel } from '../server/panel.js'
-import { reserve } from '../server/limits.js'
+import { reserve, loadLedger } from '../server/limits.js'
 import { readFileSync } from 'node:fs'
 import demo from '../src/pendulum.json' with { type: 'json' }
 const code = demo.lang
@@ -91,4 +91,17 @@ test('Temporary provider failures share the validation retry budget and never re
     throw Error('Unexpected Monid quote')
   }), /quote/)
   assert.equal(calls, 1)
+})
+test('Conditional updates request the stored representation and fail closed without a strong version', async () => {
+  const path = 'usage/example.json'
+  const data = { attempts: Array.from({ length: 12 }, () => ({ visitor: 'v'.repeat(100) })) }
+  const current = await loadLedger(path, async (_, options) => {
+    assert.equal(options.useCache, false)
+    assert.equal(options.headers['Accept-Encoding'], 'identity')
+    return { blob: { etag: '"version"' }, stream: JSON.stringify(data) }
+  })
+  assert.deepEqual(current, { data, etag: '"version"' })
+  for (const etag of ['', 'W/"version"']) {
+    await assert.rejects(loadLedger(path, async () => ({ blob: { etag } })), /validator/)
+  }
 })

@@ -3,12 +3,22 @@ import { randomUUID, createHash } from 'node:crypto'
 import { setTimeout as sleep } from 'node:timers/promises'
 
 export const limits = { site: 30, visitor: 4, redesign: 2 }
+// A compressed HTTP response can carry a weak ETag. Read the stored JSON
+// representation so the conditional write uses its original validator.
+export async function loadLedger(path, read = get) {
+  const file = await read(path, {
+    access: 'private',
+    useCache: false,
+    headers: { 'Accept-Encoding': 'identity' },
+  })
+  if (!file) return null
+  const etag = file.blob.etag
+  if (!etag || etag.startsWith('W/')) throw Error('Missing strong ledger validator')
+  return { etag, data: await new Response(file.stream).json() }
+}
+
 const store = {
-  async load(path) {
-    const file = await get(path, { access: 'private', useCache: false })
-    if (!file) return null
-    return { etag: file.blob.etag, data: await new Response(file.stream).json() }
-  },
+  load: loadLedger,
   async save(path, data, etag) {
     try {
       await put(path, JSON.stringify(data), {
@@ -57,6 +67,7 @@ export async function reserve(ip, method, topic, db = store, now = Date.now()) {
       ...(method === 'live' ? { channel: topic } : {}),
     })
     if (await db.save(path, data, current?.etag)) return 'ok'
+    if (i === 4) console.warn('Radio ledger conflict', current ? 'update' : 'create')
     await sleep(40 + i * 75)
   }
   return 'busy'
